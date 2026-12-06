@@ -24,7 +24,7 @@ const bridge: L11Bridge = {
   },
 
   apps: {
-    launch: (appId: string) => ipcRenderer.invoke(IPC.appLaunch, appId),
+    launch: (appId: string, arg?: string) => ipcRenderer.invoke(IPC.appLaunch, appId, arg),
   },
 
   win: {
@@ -34,6 +34,7 @@ const bridge: L11Bridge = {
     snap: (edge: SnapEdge) => ipcRenderer.invoke(IPC.winSnap, edge),
     activate: (windowId: number) => ipcRenderer.invoke(IPC.winActivate, windowId),
     toggle: (windowId: number) => ipcRenderer.invoke(IPC.winToggle, windowId),
+    minimizeAll: () => ipcRenderer.invoke(IPC.winMinimizeAll),
     context: () => ipcRenderer.invoke(IPC.winGetContext),
   },
 

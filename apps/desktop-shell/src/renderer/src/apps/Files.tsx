@@ -74,7 +74,8 @@ export function FilesApp() {
     void window.l11.fs.home().then((h) => {
       if (!alive) return;
       setHome(h);
-      void load(h);
+      const requested = new URLSearchParams(window.location.search).get('arg');
+      void load(requested ? requested.replace(/^~/, h) : h);
     });
     return () => {
       alive = false;

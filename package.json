@@ -21,7 +21,8 @@
     "format:check": "prettier --check .",
     "icons": "node scripts/sync-fluent-icons.mjs",
     "iso": "bash os/debian/scripts/build-iso.sh",
-    "iso:docker": "bash os/debian/scripts/build-iso-docker.sh"
+    "iso:docker": "bash os/debian/scripts/build-iso-docker.sh",
+    "test:e2e": "node scripts/shell-e2e.mjs"
   },
   "devDependencies": {
     "prettier": "^3.6.2"

@@ -60,6 +60,32 @@ Accent par défaut `#0078d4`. La rampe (dark1..3, light1..3) est calculée par
 Pile : `Segoe UI Variable Text, Segoe UI, Inter, Noto Sans, system-ui`. Sur
 l'ISO, Inter et Noto Sans sont installées ; Segoe n'est **jamais** embarqué.
 
+## Bureau
+
+| Élément                                     | Valeur                                               |
+| ------------------------------------------- | ---------------------------------------------------- |
+| Cellule d'icône (petite / moyenne / grande) | 80×84 / 88×96 / 100×108 px                           |
+| Icône (petite / moyenne / grande)           | 32 / 44 / 56 px                                      |
+| Disposition                                 | colonnes, remplissage vertical puis colonne suivante |
+| Étiquette                                   | 11 px, 2 lignes maximum, ombre portée                |
+| Sélection                                   | fond `rgba(255,255,255,.18)`, bordure `.30`          |
+| Rectangle de sélection                      | bordure blanche 1 px, fond `rgba(120,190,255,.22)`   |
+
+## Menus contextuels
+
+| Élément          | Valeur                                                |
+| ---------------- | ----------------------------------------------------- |
+| Largeur minimale | 214 px                                                |
+| Hauteur d'item   | 30 px, rayon 4 px                                     |
+| Icône            | 16 px dans une colonne de 16 px                       |
+| Raccourci        | 11 px, texte tertiaire, aligné à droite               |
+| Séparateur       | 1 px, marges 8 px                                     |
+| Sous-menu        | ouvert au survol, décalé de 214 px, jamais hors écran |
+
+Ordre du menu du bureau (Windows 11) : Affichage, Trier par, Actualiser,
+séparateur, Coller, séparateur, Nouveau, séparateur, actions L11 (Terminal,
+Paramètres d'affichage, Personnaliser).
+
 ## Iconographie
 
 - Source unique : **Fluent System Icons** (`@fluentui/svg-icons`, MIT), copiée

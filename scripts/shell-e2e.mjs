@@ -1,0 +1,510 @@
+#!/usr/bin/env node
+/**
+ * Tests de bout en bout de la coquille L11, sans écran physique.
+ *
+ *   npm run test:e2e
+ *   DISPLAY=:0 npm run test:e2e          # sur un vrai écran
+ *   E2E_HEADFUL=1 npm run test:e2e       # garde la fenêtre visible
+ *
+ * Démarche : Xvfb (1600x900) -> Electron avec port de débogage -> pilotage
+ * par CDP (souris, clavier, DOM) -> assertions -> captures dans
+ * `artifacts/e2e`. Le script sort en code 1 au premier échec.
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const APP = join(ROOT, 'apps/desktop-shell');
+const OUT = join(ROOT, 'artifacts/e2e');
+const PORT = Number(process.env.E2E_PORT ?? 9333);
+const DISPLAY_NUM = process.env.E2E_DISPLAY ?? ':99';
+const SCREEN = process.env.E2E_SCREEN ?? '1600x900x24';
+
+mkdirSync(OUT, { recursive: true });
+
+const results = [];
+let screenshotIndex = 0;
+
+function check(name, condition, detail = '') {
+  results.push({ name, ok: Boolean(condition), detail });
+  const icon = condition ? '\x1b[32m✓\x1b[0m' : '\x1b[31m✗\x1b[0m';
+  console.log(`${icon} ${name}${detail ? ` — ${detail}` : ''}`);
+  if (!condition) throw new Error(`échec : ${name}${detail ? ` (${detail})` : ''}`);
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitFor(fn, { timeout = 15000, interval = 150, label = 'condition' } = {}) {
+  const start = Date.now();
+  for (;;) {
+    try {
+      const value = await fn();
+      if (value) return value;
+    } catch {
+      /* on réessaie */
+    }
+    if (Date.now() - start > timeout) throw new Error(`délai dépassé : ${label}`);
+    await sleep(interval);
+  }
+}
+
+/* ------------------------------------------------------------------ CDP */
+async function targets() {
+  const res = await fetch(`http://127.0.0.1:${PORT}/json`);
+  return res.json();
+}
+
+class Page {
+  constructor(ws, label) {
+    this.ws = ws;
+    this.label = label;
+    this.id = 0;
+  }
+
+  static async attach(target, label = 'page') {
+    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((res, rej) => {
+      ws.addEventListener('open', res, { once: true });
+      ws.addEventListener('error', rej, { once: true });
+    });
+    const page = new Page(ws, label);
+    ws.addEventListener('message', (event) => {
+      const msg = JSON.parse(event.data);
+      const pending = page.pending.get(msg.id);
+      if (!pending) return;
+      page.pending.delete(msg.id);
+      if (msg.error) pending.reject(new Error(JSON.stringify(msg.error)));
+      else pending.resolve(msg.result);
+    });
+    page.pending = new Map();
+    return page;
+  }
+
+  send(method, params = {}) {
+    const id = ++this.id;
+    return new Promise((resolvePromise, reject) => {
+      this.pending.set(id, { resolve: resolvePromise, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  async eval(expression) {
+    const res = await this.send('Runtime.evaluate', {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (res.exceptionDetails) {
+      throw new Error(res.exceptionDetails.exception?.description ?? 'exception renderer');
+    }
+    return res.result.value;
+  }
+
+  async json(expression) {
+    const value = await this.eval(expression);
+    return value === undefined ? undefined : JSON.parse(value);
+  }
+
+  async click(selector) {
+    const box = await this.json(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return JSON.stringify({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+    })()`);
+    if (!box) throw new Error(`sélecteur introuvable : ${selector}`);
+    await this.mouse('mousePressed', box.x, box.y);
+    await this.mouse('mouseReleased', box.x, box.y);
+    await sleep(120);
+    return box;
+  }
+
+  async rightClick(selector) {
+    const box = await this.json(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return JSON.stringify({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+    })()`);
+    if (!box) throw new Error(`sélecteur introuvable : ${selector}`);
+    await this.mouse('mousePressed', box.x, box.y, 'right');
+    await this.mouse('mouseReleased', box.x, box.y, 'right');
+    await sleep(220);
+    return box;
+  }
+
+  mouse(type, x, y, button = 'left') {
+    return this.send('Input.dispatchMouseEvent', {
+      type,
+      x,
+      y,
+      button,
+      buttons: type === 'mousePressed' ? (button === 'right' ? 2 : 1) : 0,
+      clickCount: 1,
+    });
+  }
+
+  async drag(from, to, steps = 8) {
+    await this.mouse('mousePressed', from.x, from.y);
+    for (let i = 1; i <= steps; i += 1) {
+      const x = from.x + ((to.x - from.x) * i) / steps;
+      const y = from.y + ((to.y - from.y) * i) / steps;
+      await this.send('Input.dispatchMouseEvent', {
+        type: 'mouseMoved',
+        x,
+        y,
+        buttons: 1,
+        button: 'left',
+      });
+      await sleep(20);
+    }
+    await this.mouse('mouseReleased', to.x, to.y);
+    await sleep(150);
+  }
+
+  async key(key, code = key, extra = {}) {
+    await this.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      key,
+      code,
+      windowsVirtualKeyCode: extra.keyCode ?? 0,
+      ...extra,
+    });
+    await this.send('Input.dispatchKeyEvent', {
+      type: 'keyUp',
+      key,
+      code,
+      windowsVirtualKeyCode: extra.keyCode ?? 0,
+      ...extra,
+    });
+    await sleep(120);
+  }
+
+  async type(text) {
+    for (const char of text) {
+      await this.send('Input.dispatchKeyEvent', { type: 'char', text: char });
+    }
+    await sleep(150);
+  }
+
+  async shot(name) {
+    screenshotIndex += 1;
+    const { data } = await this.send('Page.captureScreenshot', { format: 'png' });
+    const file = join(OUT, `${String(screenshotIndex).padStart(2, '0')}-${name}.png`);
+    writeFileSync(file, Buffer.from(data, 'base64'));
+    return file;
+  }
+
+  close() {
+    this.ws.close();
+  }
+}
+
+async function deskPage() {
+  const list = await targets();
+  const target = list.find((t) => t.url.includes('#/desk'));
+  if (!target) throw new Error('bureau introuvable');
+  return Page.attach(target, 'desk');
+}
+
+async function appPage(fragment) {
+  const list = await targets();
+  const target = list.find((t) => t.url.includes(fragment));
+  if (!target) return null;
+  return Page.attach(target, fragment);
+}
+
+/* ---------------------------------------------------------------- scénario */
+let xvfb = null;
+let electron = null;
+let desk = null;
+
+async function run() {
+  // Par défaut : écran virtuel, aucun écran physique requis.
+  if (process.env.E2E_HEADFUL !== '1') {
+    const hasXvfb = spawnSync('which', ['Xvfb']).status === 0;
+    if (!hasXvfb) throw new Error('Xvfb absent : apt install xvfb, ou E2E_HEADFUL=1 avec DISPLAY');
+    xvfb = spawn('Xvfb', [DISPLAY_NUM, '-screen', '0', SCREEN, '-nolisten', 'tcp'], {
+      stdio: 'ignore',
+    });
+    process.env.DISPLAY = DISPLAY_NUM;
+    await sleep(1200);
+    console.log(`[e2e] Xvfb ${DISPLAY_NUM} ${SCREEN}`);
+  }
+
+  // Profil isolé : les réglages du développeur ne sont ni lus ni modifiés.
+  const configHome = join(OUT, 'config');
+  const cacheHome = join(OUT, 'cache');
+  mkdirSync(configHome, { recursive: true });
+  mkdirSync(cacheHome, { recursive: true });
+
+  electron = spawn(
+    join(ROOT, 'node_modules/.bin/electron'),
+    ['.', `--remote-debugging-port=${PORT}`, '--no-sandbox', '--disable-gpu'],
+    {
+      cwd: APP,
+      env: {
+        ...process.env,
+        DISPLAY: process.env.DISPLAY,
+        XDG_CONFIG_HOME: configHome,
+        XDG_CACHE_HOME: cacheHome,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  );
+  electron.stderr.on('data', (chunk) => {
+    const line = String(chunk).trim();
+    if (
+      line &&
+      /error|Error|refus/.test(line) &&
+      !/vaapi|VSync|appmenu|libcolorreload/.test(line)
+    ) {
+      console.error(`[electron] ${line}`);
+    }
+  });
+
+  await waitFor(async () => (await targets()).some((t) => t.url.includes('#/desk')), {
+    timeout: 30000,
+    label: 'démarrage du bureau',
+  });
+  desk = await deskPage();
+  await waitFor(() => desk.eval(`!!document.querySelector('.taskbar')`), {
+    label: 'barre des tâches',
+  });
+
+  // --- 1. Bureau ---------------------------------------------------------
+  const deskState = await desk.json(`JSON.stringify({
+    icons: [...document.querySelectorAll('.desk-icon__label')].map(e => e.textContent),
+    taskbar: !!document.querySelector('.taskbar'),
+    clock: !!document.querySelector('.tray__clock'),
+    grid: getComputedStyle(document.querySelector('.desk-icons')).gridAutoFlow
+  })`);
+  check('bureau : barre des tâches et horloge', deskState.taskbar && deskState.clock);
+  check('bureau : 4 icônes système', deskState.icons.length === 4, deskState.icons.join(', '));
+  check('bureau : grille en colonnes', deskState.grid.includes('column'), deskState.grid);
+  await desk.shot('desktop');
+
+  // --- 2. Menu Démarrer ---------------------------------------------------
+  await desk.click('.taskbtn--start');
+  await waitFor(() => desk.eval(`!!document.querySelector('.start')`), { label: 'menu Démarrer' });
+  const home = await desk.json(`JSON.stringify({
+    tiles: document.querySelectorAll('.start__tile:not(.start__tile--empty)').length,
+    recs: document.querySelectorAll('.start__rec').length,
+    search: !!document.querySelector('.start__search input')
+  })`);
+  check('Démarrer : tuiles épinglées', home.tiles >= 4, `${home.tiles} tuiles`);
+  check('Démarrer : section Recommandé', home.recs === 4, `${home.recs} éléments`);
+  check('Démarrer : champ de recherche', home.search);
+  await desk.shot('start-home');
+
+  // --- 3. Toutes les applications ----------------------------------------
+  await desk.click('.start__more');
+  await waitFor(() => desk.eval(`!!document.querySelector('.start__all')`), { label: 'vue All' });
+  const all = await desk.json(`JSON.stringify({
+    items: document.querySelectorAll('.start__allitem').length,
+    letters: [...document.querySelectorAll('.start__letter')].map(e => e.textContent),
+    layout: document.querySelector('.start__all-content').className
+  })`);
+  check('All : liste complète', all.items >= 8, `${all.items} entrées`);
+  check('All : regroupement alphabétique', all.letters.length >= 3, all.letters.join(' '));
+  await desk.shot('start-all');
+
+  await desk.click('.start__layout-toggle button:nth-child(2)');
+  await sleep(250);
+  check(
+    'All : bascule en vue grille',
+    await desk.eval(`document.querySelector('.start__all-content').classList.contains('is-grid')`),
+  );
+  await desk.shot('start-all-grid');
+  await desk.click('.start__back');
+  await sleep(250);
+
+  // --- 4. Recherche + Entrée ---------------------------------------------
+  await desk.click('.start__search input');
+  await desk.type('note');
+  await waitFor(() => desk.eval(`document.querySelectorAll('.start__result').length > 0`), {
+    label: 'résultats de recherche',
+  });
+  const found = await desk.json(`JSON.stringify({
+    n: document.querySelectorAll('.start__result').length,
+    first: document.querySelector('.start__result strong')?.textContent
+  })`);
+  check('recherche : résultats filtrés', found.n >= 1, `${found.n} → ${found.first}`);
+  await desk.shot('start-search');
+  await desk.key('Enter', 'Enter', { keyCode: 13 });
+  await waitFor(async () => (await targets()).some((t) => t.url.includes('/app/notepad')), {
+    label: 'ouverture du Bloc-notes',
+  });
+  check('recherche : Entrée ouvre l’application', true, 'Bloc-notes');
+  const notepad = await appPage('/app/notepad');
+  check(
+    'fenêtre : barre de titre',
+    (await notepad.eval(`document.querySelector('.l11-caption__text')?.textContent`)) ===
+      'Bloc-notes',
+  );
+  notepad.close();
+
+  await desk.key('Escape', 'Escape', { keyCode: 27 });
+  await sleep(200);
+
+  // --- 5. Menu contextuel du bureau --------------------------------------
+  const surface = await desk.json(`(() => {
+    const b = document.querySelector('.desk__surface').getBoundingClientRect();
+    return JSON.stringify({ x: b.x + b.width * 0.6, y: b.y + b.height * 0.5 });
+  })()`);
+  await desk.mouse('mousePressed', surface.x, surface.y, 'right');
+  await desk.mouse('mouseReleased', surface.x, surface.y, 'right');
+  await waitFor(() => desk.eval(`!!document.querySelector('.l11-menu')`), {
+    label: 'menu contextuel du bureau',
+  });
+  const menu = await desk.json(`JSON.stringify({
+    labels: [...document.querySelectorAll('.l11-menu > .l11-menu__row > .l11-menu__item .l11-menu__label')].map(e => e.textContent),
+    separators: document.querySelectorAll('.l11-menu__sep').length
+  })`);
+  const expected = ['Affichage', 'Trier par', 'Actualiser', 'Coller', 'Nouveau'];
+  check(
+    'bureau : menu contextuel complet',
+    expected.every((label) => menu.labels.includes(label)),
+    menu.labels.join(' | '),
+  );
+  check('bureau : séparateurs', menu.separators >= 3, `${menu.separators}`);
+  await desk.shot('desktop-menu');
+
+  // survol « Affichage » -> sous-menu des tailles
+  const firstItem = await desk.json(`(() => {
+    const b = document.querySelector('.l11-menu .l11-menu__item').getBoundingClientRect();
+    return JSON.stringify({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+  })()`);
+  await desk.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: firstItem.x,
+    y: firstItem.y,
+  });
+  await sleep(350);
+  const submenu = await desk.eval(`document.querySelectorAll('.l11-menu').length`);
+  check('bureau : sous-menu Affichage', submenu >= 2, `${submenu} panneaux`);
+
+  // clic sur « Grandes icônes »
+  await desk.eval(`
+    (() => {
+      const menus = [...document.querySelectorAll('.l11-menu')];
+      const last = menus[menus.length - 1];
+      const item = [...last.querySelectorAll('.l11-menu__item')].find(b => b.innerText.includes('Grandes'));
+      item?.click();
+    })()
+  `);
+  await sleep(400);
+  const large = await desk.json(`JSON.stringify({
+    icon: Math.round(document.querySelector('.desk-icon__image svg').getBoundingClientRect().width)
+  })`);
+  check('bureau : grandes icônes appliquées', large.icon >= 56, `${large.icon} px`);
+  await desk.shot('desktop-large-icons');
+
+  // --- 6. Rectangle de sélection -----------------------------------------
+  const band = await desk.json(`(() => {
+    const icons = [...document.querySelectorAll('.desk-icon')].map(e => {
+      const b = e.getBoundingClientRect();
+      return { x: b.x, y: b.y, w: b.width, h: b.height };
+    });
+    return JSON.stringify({ icons, root: (() => { const b = document.querySelector('.desk-icons').getBoundingClientRect(); return { x: b.x, y: b.y }; })() });
+  })()`);
+  const first = band.icons[0];
+  const second = band.icons[1];
+  await desk.drag(
+    { x: first.x - 6, y: first.y - 6 },
+    { x: second.x + second.w + 20, y: second.y + second.h + 20 },
+  );
+  const selected = await desk.eval(`document.querySelectorAll('.desk-icon.is-selected').length`);
+  check('bureau : rectangle de sélection', selected >= 2, `${selected} icônes`);
+  await desk.shot('desktop-selection');
+
+  // Ctrl+clic : ajoute/retire
+  await desk.click('.desk-icon');
+  const one = await desk.eval(`document.querySelectorAll('.desk-icon.is-selected').length`);
+  check('bureau : clic simple = 1 sélection', one === 1, `${one}`);
+
+  // --- 7. Menu contextuel d'une icône ------------------------------------
+  await desk.rightClick('.desk-icon');
+  await waitFor(() => desk.eval(`!!document.querySelector('.l11-menu')`), {
+    label: 'menu d’icône',
+  });
+  const iconMenu = await desk.json(
+    `JSON.stringify([...document.querySelectorAll('.l11-menu .l11-menu__label')].map(e => e.textContent))`,
+  );
+  check('icône : menu contextuel', iconMenu.includes('Ouvrir'), iconMenu.join(' | '));
+  await desk.shot('icon-menu');
+
+  // --- 8. Double-clic : ouvre Fichiers sur « Ce PC » ---------------------
+  await desk.key('Escape', 'Escape', { keyCode: 27 });
+  await desk.eval(`
+    (() => {
+      const el = document.querySelector('.desk-icon');
+      el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    })()
+  `);
+  await waitFor(async () => (await targets()).some((t) => t.url.includes('/app/files')), {
+    label: 'ouverture de Fichiers',
+  });
+  const files = await appPage('/app/files');
+  await waitFor(() => files.eval(`document.querySelectorAll('.files__item').length > 0`), {
+    label: 'contenu du dossier',
+  });
+  const filesState = await files.json(`JSON.stringify({
+    path: document.querySelector('.files__breadcrumb')?.getAttribute('title'),
+    items: document.querySelectorAll('.files__item').length,
+    icons: document.querySelectorAll('.files__item .l11-icon svg').length
+  })`);
+  check('Fichiers : ouvert sur la racine (Ce PC)', filesState.path === '/', filesState.path);
+  check('Fichiers : entrées listées', filesState.items > 3, `${filesState.items} entrées`);
+
+  // --- 9. Barre des tâches : clic droit ----------------------------------
+  await files.close();
+  await desk.rightClick('.taskbar');
+  await waitFor(() => desk.eval(`!!document.querySelector('.l11-menu')`), {
+    label: 'menu de la barre des tâches',
+  });
+  const taskMenu = await desk.json(
+    `JSON.stringify([...document.querySelectorAll('.l11-menu .l11-menu__label')].map(e => e.textContent))`,
+  );
+  check(
+    'barre des tâches : menu contextuel',
+    taskMenu.includes('Afficher le bureau'),
+    taskMenu.join(' | '),
+  );
+  await desk.shot('taskbar-menu');
+  await desk.key('Escape', 'Escape', { keyCode: 27 });
+
+  // --- 10. Clavier : sélection + Entrée ----------------------------------
+  const keyboard = await desk.json(`(() => {
+    document.querySelector('.desk-icons').focus();
+    return JSON.stringify({ focused: document.activeElement?.className });
+  })()`);
+  check('bureau : zone d’icônes focusable', keyboard.focused?.includes('desk-icons'));
+  await desk.key('ArrowDown', 'ArrowDown', { keyCode: 40 });
+  const kbSelected = await desk.eval(`document.querySelectorAll('.desk-icon.is-selected').length`);
+  check('bureau : sélection au clavier', kbSelected === 1, `${kbSelected}`);
+
+  console.log(`\n[e2e] ${results.length} vérifications, toutes réussies.`);
+  console.log(`[e2e] captures : artifacts/e2e/`);
+}
+
+try {
+  await run();
+} catch (error) {
+  console.error(`\n\x1b[31m[e2e] échec :\x1b[0m ${error.message}`);
+  if (desk) {
+    try {
+      await desk.shot('failure');
+    } catch {
+      /* ignore */
+    }
+  }
+  process.exitCode = 1;
+} finally {
+  desk?.close();
+  electron?.kill('SIGTERM');
+  xvfb?.kill('SIGTERM');
+  await sleep(400);
+}

@@ -1,13 +1,15 @@
 import { app } from 'electron';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { ShellSettings, ThemeMode } from '../shared/types';
+import type { DesktopIconSize, ShellSettings, ThemeMode } from '../shared/types';
 
 export const DEFAULT_SETTINGS: ShellSettings = {
   theme: 'dark',
   accent: '#0078d4',
   wallpaper: 'bloom-blue',
   transparency: true,
+  desktopIconSize: 'medium',
+  alignIcons: true,
 };
 
 /** Identifiants de fonds d'écran connus (voir renderer/src/desktop/wallpapers.ts). */
@@ -21,6 +23,7 @@ const WALLPAPERS = new Set([
 ]);
 
 const THEMES = new Set<ThemeMode>(['light', 'dark', 'system']);
+const SIZES = new Set<DesktopIconSize>(['small', 'medium', 'large']);
 
 let cache: ShellSettings | null = null;
 
@@ -41,6 +44,10 @@ function sanitize(raw: unknown): ShellSettings {
       ? String(input.wallpaper)
       : DEFAULT_SETTINGS.wallpaper,
     transparency: typeof input.transparency === 'boolean' ? input.transparency : true,
+    desktopIconSize: SIZES.has(input.desktopIconSize as DesktopIconSize)
+      ? (input.desktopIconSize as DesktopIconSize)
+      : DEFAULT_SETTINGS.desktopIconSize,
+    alignIcons: typeof input.alignIcons === 'boolean' ? input.alignIcons : true,
   };
 }
 

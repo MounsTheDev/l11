@@ -16,7 +16,16 @@ seul asset propriétaire.
 - [x] Chaîne ISO live-build (Debian 13), session X11 + openbox + picom
 - [x] CI, modèles d'issues/PR, ADR, licence, NOTICE
 
-## v0.2 — Intégration système
+## v0.2 — Bureau complet (fait)
+
+- [x] Menu Démarrer : Toutes les applications (A→Z, liste/grille), recherche clavier
+- [x] Bureau : grille en colonnes, 3 tailles d'icônes, alignement
+- [x] Sélection : clic, Ctrl+clic, rectangle, clavier, Entrée, Maj+F10
+- [x] Menu contextuel du bureau, des icônes et de la barre des tâches
+- [x] Icônes système + ouverture d'une application sur un chemin
+- [x] Tests bout en bout headless (Xvfb + CDP) et job CI dédié
+
+## v0.3 — Intégration système
 
 - [ ] Écriture disque du Bloc-notes (`fs:write` avec confirmation) et récents
 - [ ] Terminal réel : `node-pty` + shells, onglets, copier/coller

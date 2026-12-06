@@ -12,7 +12,7 @@ export interface L11Bridge {
     onEvent(listener: (event: ShellEvent) => void): () => void;
   };
   apps: {
-    launch(appId: string): Promise<boolean>;
+    launch(appId: string, arg?: string): Promise<boolean>;
   };
   win: {
     minimize(): Promise<boolean>;
@@ -21,6 +21,7 @@ export interface L11Bridge {
     snap(edge: SnapEdge): Promise<boolean>;
     activate(windowId: number): Promise<boolean>;
     toggle(windowId: number): Promise<boolean>;
+    minimizeAll(): Promise<boolean>;
     context(): Promise<WindowInfo | null>;
   };
   fs: {

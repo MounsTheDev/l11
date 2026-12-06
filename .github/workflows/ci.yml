@@ -46,6 +46,44 @@ jobs:
           path: apps/desktop-shell/out
           retention-days: 7
 
+  e2e:
+    name: Bout en bout (headless)
+    needs: quality
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dépendances système (Xvfb + Electron)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 \
+            libdrm2 libgbm1 libasound2t64 libxkbcommon0 libxcomposite1 \
+            libxdamage1 libxrandr2 libxfixes3 libpango-1.0-0 libcairo2 libxss1
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Tests bout en bout
+        run: npm run test:e2e
+
+      - name: Captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: artifacts/e2e/*.png
+          retention-days: 7
+          if-no-files-found: warn
+
   package:
     name: Paquet Debian de la coquille
     needs: quality

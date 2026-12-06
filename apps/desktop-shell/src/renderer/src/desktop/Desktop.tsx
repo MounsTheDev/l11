@@ -1,21 +1,31 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Icon } from '@l11/ui';
+import { ContextMenu, type MenuItem } from '@l11/ui';
+import type { DesktopIconSize, ShellSettings } from '@shared/types';
 import { useShellState } from '../hooks/useShell';
 import { Taskbar } from './Taskbar';
 import { StartMenu } from './StartMenu';
 import { QuickSettings } from './QuickSettings';
+import { DesktopIcons, type DesktopItem } from './DesktopIcons';
 import { wallpaperById } from './wallpapers';
+
+interface MenuState {
+  x: number;
+  y: number;
+  label: string;
+  items: MenuItem[];
+}
 
 export function Desktop() {
   const { state, error } = useShellState();
   const [startOpen, setStartOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
-  const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
+  const [menu, setMenu] = useState<MenuState | null>(null);
+  const [refreshToken, setRefreshToken] = useState(0);
 
   const closeAll = useCallback(() => {
     setStartOpen(false);
     setQuickOpen(false);
-    setSelectedIcon(null);
+    setMenu(null);
   }, []);
 
   // Super (touche seule) est traduit en événement par le processus principal.
@@ -24,6 +34,7 @@ export function Desktop() {
     return window.l11.shell.onEvent((event) => {
       if (event.type === 'toggle-start') {
         setQuickOpen(false);
+        setMenu(null);
         setStartOpen((open) => !open);
       }
     });
@@ -37,6 +48,14 @@ export function Desktop() {
     return () => window.removeEventListener('keydown', onKey);
   }, [closeAll]);
 
+  const update = (patch: Partial<ShellSettings>) => {
+    void window.l11.shell.setSettings(patch);
+  };
+
+  const openItem = (item: DesktopItem) => {
+    void window.l11.apps.launch(item.app, item.arg);
+  };
+
   if (error) {
     return (
       <div className="desk-error">
@@ -49,48 +68,139 @@ export function Desktop() {
 
   if (!state) return <div className="desk-boot" aria-busy="true" />;
 
-  const wallpaper = wallpaperById(state.settings.wallpaper);
+  const settings = state.settings;
+  const wallpaper = wallpaperById(settings.wallpaper);
+
+  const sizeItems: MenuItem[] = (
+    [
+      ['large', 'Grandes icônes'],
+      ['medium', 'Icônes moyennes'],
+      ['small', 'Petites icônes'],
+    ] as [DesktopIconSize, string][]
+  ).map(([value, label]) => ({
+    label,
+    checked: settings.desktopIconSize === value,
+    onSelect: () => update({ desktopIconSize: value }),
+  }));
+
+  const desktopMenu = (x: number, y: number): void =>
+    setMenu({
+      x,
+      y,
+      label: 'Menu du bureau',
+      items: [
+        { label: 'Affichage', icon: 'window', submenu: sizeItems },
+        {
+          label: 'Trier par',
+          icon: 'grid',
+          submenu: [
+            { label: 'Nom', checked: true },
+            { label: 'Taille', disabled: true },
+            { label: 'Type', disabled: true },
+            { label: 'Élément modifié', disabled: true },
+          ],
+        },
+        {
+          label: 'Actualiser',
+          icon: 'sync',
+          shortcut: 'F5',
+          onSelect: () => setRefreshToken((n) => n + 1),
+        },
+        { separator: true },
+        { label: 'Coller', disabled: true, shortcut: 'Ctrl+V' },
+        { separator: true },
+        {
+          label: 'Nouveau',
+          icon: 'add',
+          submenu: [
+            { label: 'Dossier', disabled: true },
+            { label: 'Raccourci', disabled: true },
+            { label: 'Document texte', disabled: true },
+          ],
+        },
+        { separator: true },
+        {
+          label: 'Ouvrir le Terminal',
+          icon: 'prompt',
+          onSelect: () => void window.l11.apps.launch('terminal'),
+        },
+        {
+          label: 'Paramètres d’affichage',
+          icon: 'desktop',
+          onSelect: () => void window.l11.apps.launch('settings'),
+        },
+        {
+          label: 'Personnaliser',
+          icon: 'brush',
+          onSelect: () => void window.l11.apps.launch('settings'),
+        },
+      ],
+    });
+
+  const iconMenu = (x: number, y: number, item: DesktopItem): void =>
+    setMenu({
+      x,
+      y,
+      label: `Menu de ${item.label}`,
+      items: [
+        { label: 'Ouvrir', icon: 'folderOpen', onSelect: () => openItem(item) },
+        { separator: true },
+        { label: 'Renommer', disabled: true, shortcut: 'F2' },
+        { label: 'Supprimer', icon: 'trash', disabled: true, shortcut: 'Suppr' },
+        { separator: true },
+        { label: 'Propriétés', disabled: true, shortcut: 'Alt+Entrée' },
+      ],
+    });
 
   return (
     <div className="desk">
       <div className="desk__wallpaper" style={{ background: wallpaper.css }} aria-hidden="true" />
 
       {/* Surface du bureau : un clic ferme les menus volants. */}
-      <div className="desk__surface" onClick={closeAll} />
+      <div
+        className="desk__surface"
+        onClick={() => {
+          setStartOpen(false);
+          setQuickOpen(false);
+        }}
+      />
 
-      <div className="desk__icons">
-        <button
-          type="button"
-          className={`desk-icon ${selectedIcon === 'trash' ? 'is-selected' : ''}`}
-          onClick={() => setSelectedIcon('trash')}
-          onDoubleClick={() => void window.l11.apps.launch('files')}
-          title="Corbeille"
-        >
-          <span className="desk-icon__image">
-            <Icon name="appTrash" size={46} />
-          </span>
-          <span className="desk-icon__label">Corbeille</span>
-        </button>
-      </div>
+      <DesktopIcons
+        size={settings.desktopIconSize}
+        align={settings.alignIcons}
+        resetToken={refreshToken}
+        onOpen={openItem}
+        onContextMenu={(event, item) => {
+          event.preventDefault();
+          if (item) iconMenu(event.clientX, event.clientY, item);
+          else desktopMenu(event.clientX, event.clientY);
+        }}
+      />
+
+      {menu ? (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={menu.items}
+          label={menu.label}
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
 
       {startOpen ? (
         <StartMenu
           apps={state.apps}
           username={state.username}
           onClose={() => setStartOpen(false)}
-          onLaunch={(id) => {
-            void window.l11.apps.launch(id);
+          onLaunch={(id, arg) => {
+            void window.l11.apps.launch(id, arg);
             setStartOpen(false);
           }}
         />
       ) : null}
 
       {quickOpen ? (
-        <QuickSettings
-          state={state}
-          onClose={() => setQuickOpen(false)}
-          onChange={(patch) => void window.l11.shell.setSettings(patch)}
-        />
+        <QuickSettings state={state} onClose={() => setQuickOpen(false)} onChange={update} />
       ) : null}
 
       <Taskbar
@@ -99,16 +209,40 @@ export function Desktop() {
         quickOpen={quickOpen}
         onToggleStart={() => {
           setQuickOpen(false);
+          setMenu(null);
           setStartOpen((open) => !open);
         }}
         onToggleQuick={() => {
           setStartOpen(false);
+          setMenu(null);
           setQuickOpen((open) => !open);
         }}
         onLaunch={(id) => {
           setStartOpen(false);
           setQuickOpen(false);
           void window.l11.apps.launch(id);
+        }}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          setMenu({
+            x: event.clientX,
+            y: event.clientY - 200,
+            label: 'Menu de la barre des tâches',
+            items: [
+              {
+                label: 'Afficher le bureau',
+                icon: 'desktop',
+                onSelect: () => void window.l11.win.minimizeAll(),
+              },
+              { separator: true },
+              {
+                label: 'Paramètres de la barre des tâches',
+                icon: 'settings',
+                onSelect: () => void window.l11.apps.launch('settings'),
+              },
+              { label: 'Gestionnaire des tâches', disabled: true },
+            ],
+          });
         }}
       />
     </div>

@@ -5,6 +5,8 @@
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+export type DesktopIconSize = 'small' | 'medium' | 'large';
+
 export interface ShellSettings {
   theme: ThemeMode;
   /** Couleur d'accent au format #rrggbb. */
@@ -13,6 +15,10 @@ export interface ShellSettings {
   wallpaper: string;
   /** Effets de transparence (Mica / Acrylique). */
   transparency: boolean;
+  /** Taille des icônes du bureau. */
+  desktopIconSize: DesktopIconSize;
+  /** Aligner les icônes du bureau sur la grille. */
+  alignIcons: boolean;
 }
 
 export type AppIcon = 'folder' | 'settings' | 'notepad' | 'terminal';

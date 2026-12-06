@@ -8,6 +8,7 @@ import {
   focusWindow,
   getShellState,
   isTrustedWebContents,
+  minimizeAllWindows,
   minimizeWindow,
   openApp,
   snapWindow,
@@ -59,14 +60,21 @@ export function registerIpc(): void {
       accent: patch.accent,
       wallpaper: patch.wallpaper,
       transparency: patch.transparency,
+      desktopIconSize: patch.desktopIconSize,
+      alignIcons: patch.alignIcons,
     };
     return applySettings(allowed);
   });
 
-  ipcMain.handle(IPC.appLaunch, (event, appId: unknown) => {
+  ipcMain.handle(IPC.appLaunch, (event, appId: unknown, arg: unknown) => {
     assertTrusted(event.sender);
     if (typeof appId !== 'string' || appId.length > 64) throw new Error('application inconnue');
-    openApp(appId);
+    let target: string | undefined;
+    if (arg !== undefined && arg !== null) {
+      if (typeof arg !== 'string' || arg.length > 4096) throw new Error('argument invalide');
+      target = arg;
+    }
+    openApp(appId, target);
     return true;
   });
 
@@ -102,6 +110,12 @@ export function registerIpc(): void {
     assertTrusted(event.sender);
     if (typeof winId !== 'number' || !Number.isInteger(winId)) throw new Error('fenêtre inconnue');
     toggleWindow(winId);
+    return true;
+  });
+
+  ipcMain.handle(IPC.winMinimizeAll, (event) => {
+    assertTrusted(event.sender);
+    minimizeAllWindows();
     return true;
   });
 

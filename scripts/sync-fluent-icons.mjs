@@ -48,6 +48,7 @@ const ICONS = {
   save: ['save', 20, 'regular'],
   copy: ['copy', 20, 'regular'],
   pin: ['pin', 20, 'regular'],
+  sync: ['arrow_sync', 20, 'regular'],
   trash: ['delete', 20, 'regular'],
 
   // --- Fichiers -----------------------------------------------------------
@@ -65,6 +66,7 @@ const ICONS = {
   notebook: ['notebook', 20, 'regular'],
   code: ['code', 20, 'regular'],
   grid: ['grid', 20, 'regular'],
+  appsList: ['apps_list', 20, 'regular'],
   apps: ['apps', 20, 'regular'],
   person: ['person', 20, 'regular'],
   brush: ['paint_brush', 20, 'regular'],

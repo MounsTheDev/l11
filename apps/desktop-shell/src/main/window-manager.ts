@@ -133,7 +133,7 @@ function centerIn(area: Electron.Rectangle, width: number, height: number) {
   };
 }
 
-export function openApp(appId: string): BrowserWindow | null {
+export function openApp(appId: string, arg?: string): BrowserWindow | null {
   const def = findApp(appId);
   if (!def) return null;
 
@@ -169,7 +169,7 @@ export function openApp(appId: string): BrowserWindow | null {
   appWindows.set(win.id, entry);
 
   win.setMenuBarVisibility(false);
-  loadRenderer(win, `/app/${appId}`, { win: String(win.id) });
+  loadRenderer(win, `/app/${appId}`, { win: String(win.id), ...(arg ? { arg } : {}) });
 
   win.once('ready-to-show', () => {
     win.show();
@@ -217,6 +217,14 @@ export function toggleWindow(winId: number): void {
     entry.win.minimize();
   } else {
     focusWindow(winId);
+  }
+  broadcastState();
+}
+
+/** « Afficher le bureau » : réduit toutes les fenêtres applicatives. */
+export function minimizeAllWindows(): void {
+  for (const entry of appWindows.values()) {
+    if (!entry.win.isDestroyed() && !entry.win.isMinimized()) entry.win.minimize();
   }
   broadcastState();
 }

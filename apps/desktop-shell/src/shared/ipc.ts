@@ -12,6 +12,7 @@ export const IPC = {
   winSnap: 'l11:win:snap',
   winActivate: 'l11:win:activate',
   winToggle: 'l11:win:toggle',
+  winMinimizeAll: 'l11:win:minimize-all',
   winGetContext: 'l11:win:get-context',
 
   fsHome: 'l11:fs:home',

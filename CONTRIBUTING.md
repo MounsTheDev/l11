@@ -63,7 +63,10 @@ Types acceptés : `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`,
 
 - Une PR = un sujet. Décrivez le **quoi** et le **pourquoi**, ajoutez des
   captures pour tout changement visuel.
-- `npm run typecheck && npm run lint && npm run build` doit passer.
+- `npm run typecheck && npm run format:check && npm run build` doit passer.
+- `npm run test:e2e` (headless, ~25 s) doit rester vert : tout nouveau
+  comportement visible s'accompagne d'une vérification dans
+  `scripts/shell-e2e.mjs`.
 - Les changements de comportement système (session, trames, permissions)
   exigent un ADR dans `docs/adr/`.
 

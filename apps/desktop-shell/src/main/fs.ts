@@ -13,7 +13,6 @@ const MAX_ENTRIES = 800;
 function isInside(root: string, p: string): boolean {
   return p === root || p.startsWith(root.endsWith(sep) ? root : root + sep);
 }
-
 export function homePath(): string {
   return HOME;
 }
@@ -27,7 +26,7 @@ export async function listDirectory(input: string): Promise<FsEntry[]> {
   const absolute = resolve(expanded);
   const real = await fs.realpath(absolute);
 
-  if (!ROOTS.some((root) => isInside(root, real))) {
+  if (real !== sep && !ROOTS.some((root) => isInside(root, real))) {
     throw new Error('chemin hors du périmètre autorisé');
   }
 

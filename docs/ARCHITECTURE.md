@@ -47,6 +47,25 @@ systemd → lightdm → l11-session (bash)
   fenêtres réserve sa hauteur (`TASKBAR_HEIGHT = 48`) dans `workArea()` pour
   l'agrandissement et l'ancrage.
 
+## Bureau et menus contextuels
+
+Le bureau est un renderer unique qui empile quatre couches :
+
+1. le fond d'écran (dégradés CSS + vignettage) ;
+2. une surface cliquable qui referme les menus volants ;
+3. la couche d'icônes (`DesktopIcons`) : grille en colonnes, sélection
+   multiple, rectangle de sélection, navigation clavier ;
+4. les surfaces flottantes : menu Démarrer, réglages rapides, menus
+   contextuels (`ContextMenu`, un composant générique piloté par des données).
+
+`ContextMenu` reçoit `{ x, y, items }` et gère le placement (jamais hors écran),
+les sous-menus au survol, la fermeture au clic extérieur et au clavier. Les
+actions sont des callbacks : aucune logique métier dans le composant.
+
+L'état des icônes (taille, alignement) vit dans `ShellSettings` côté processus
+principal, comme le thème : il survit aux redémarrages et se propage à toutes
+les fenêtres par l'événement `state`.
+
 ## IPC et sécurité
 
 | Règle                          | Mise en œuvre                                                                |
@@ -84,7 +103,8 @@ doit écrire une couleur en dur : les tests visuels s'appuient sur ces variables
 
 - Elle ne gère pas le focus inter-applications au niveau X11 (c'est openbox).
 - Pas de `pty` réel dans le Terminal (IPC à ajouter en v0.3).
-- Pas d'écriture disque depuis le Bloc-notes (v0.2).
+- Pas d'écriture disque depuis le Bloc-notes ni de création de fichiers depuis
+  le menu « Nouveau » (v0.3).
 - Pas de multi-écrans complet : les fenêtres s'ouvrent sur l'écran du curseur,
   le bureau reste sur l'écran principal.
 

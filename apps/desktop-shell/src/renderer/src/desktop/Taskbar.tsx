@@ -9,6 +9,7 @@ interface TaskbarProps {
   onToggleStart: () => void;
   onToggleQuick: () => void;
   onLaunch: (appId: string) => void;
+  onContextMenu: (event: React.MouseEvent) => void;
 }
 
 export function Taskbar({
@@ -18,6 +19,7 @@ export function Taskbar({
   onToggleStart,
   onToggleQuick,
   onLaunch,
+  onContextMenu,
 }: TaskbarProps) {
   // Applications épinglées, puis applications en cours non épinglées.
   const pinned = state.apps.filter((a) => a.pinned);
@@ -36,7 +38,12 @@ export function Taskbar({
   };
 
   return (
-    <footer className="taskbar" role="toolbar" aria-label="Barre des tâches">
+    <footer
+      className="taskbar"
+      role="toolbar"
+      aria-label="Barre des tâches"
+      onContextMenu={onContextMenu}
+    >
       <div className="taskbar__side taskbar__side--left" />
 
       <div className="taskbar__center">

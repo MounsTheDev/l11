@@ -51,6 +51,16 @@ npm run iso:docker     # build reproductible dans un conteneur Debian 13
 
 Détails : [docs/BUILD.md](docs/BUILD.md).
 
+## Tests
+
+```bash
+npm run typecheck
+npm run test:e2e     # headless : Xvfb + Electron piloté par CDP
+```
+
+24 vérifications couvrent le bureau, le menu Démarrer, les menus contextuels,
+la sélection et les fenêtres. Détails : [docs/TESTING.md](docs/TESTING.md).
+
 ## Arborescence
 
 ```
