@@ -64,7 +64,7 @@ jobs:
       - name: Build .deb et arborescence /opt
         run: |
           npm run build
-          npx electron-builder --linux dir deb --config electron-builder.yml
+          npx electron-builder --linux dir deb --publish never --config electron-builder.yml
         working-directory: apps/desktop-shell
 
       - uses: actions/upload-artifact@v4

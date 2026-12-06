@@ -30,7 +30,7 @@ if [ "${L11_SKIP_SHELL_BUILD:-0}" = "1" ]; then
   log "construction de la coquille ignorée (L11_SKIP_SHELL_BUILD=1)"
 elif command -v npm >/dev/null 2>&1 && [ -d "$SHELL_DIR/node_modules" ]; then
   ( cd "$ROOT" && npm run build )
-  ( cd "$SHELL_DIR" && npx electron-builder --linux dir --config electron-builder.yml )
+  ( cd "$SHELL_DIR" && npx electron-builder --linux dir --publish never --config electron-builder.yml )
   rm -rf "$STAGE/opt/l11"
   mkdir -p "$STAGE/opt"
   cp -a "$SHELL_DIR/release/linux-unpacked" "$STAGE/opt/l11"
