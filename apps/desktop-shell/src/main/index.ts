@@ -1,10 +1,13 @@
 import { app, BrowserWindow, globalShortcut, screen } from 'electron';
 import { registerIpc } from './ipc';
+import { registerCaptureIpc } from './capture';
 import { attachShellKeys } from './input';
 import {
   broadcastState,
   createDesktop,
   getDesktopWindow,
+  isQuitAllowed,
+  KIOSK,
   openApp,
   toggleDesktopStartMenu,
 } from './window-manager';
@@ -31,6 +34,7 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   registerIpc();
+  registerCaptureIpc();
 
   const desktop = createDesktop();
   attachShellKeys(desktop);
@@ -52,6 +56,11 @@ app.whenReady().then(() => {
   const fitDesktop = () => {
     const d = getDesktopWindow();
     if (!d || d.isDestroyed()) return;
+    if (KIOSK) {
+      d.setFullScreen(true);
+      broadcastState();
+      return;
+    }
     const { x, y, width, height } = screen.getPrimaryDisplay().bounds;
     d.setBounds({ x, y, width, height });
     broadcastState();
@@ -74,7 +83,17 @@ app.on('will-quit', () => {
 });
 
 app.on('window-all-closed', () => {
-  app.quit();
+  // En kiosque, la disparition du bureau (crash, fermeture forcée) ne doit pas
+  // terminer la session en douce : on le recrée, sauf arrêt demandé.
+  if (isQuitAllowed()) {
+    app.quit();
+    return;
+  }
+  const desktop = getDesktopWindow();
+  if (!desktop || desktop.isDestroyed()) {
+    createDesktop();
+    attachShellKeys(getDesktopWindow() as BrowserWindow);
+  }
 });
 
 // Pas de chargement de contenu distant arbitraire dans les WebContents L11.

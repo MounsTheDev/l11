@@ -1,4 +1,3 @@
-import './ui.css';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Icon, type IconName } from './icons';
 

@@ -15,6 +15,9 @@ const bridge: L11Bridge = {
   shell: {
     getState: () => ipcRenderer.invoke(IPC.shellGetState),
     setSettings: (patch: Partial<ShellSettings>) => ipcRenderer.invoke(IPC.shellSetSettings, patch),
+    quit: () => ipcRenderer.invoke(IPC.shellQuit),
+    reportViewport: (width: number, height: number) =>
+      ipcRenderer.invoke(IPC.shellReportViewport, width, height),
     onEvent: (listener) => {
       const handler = (_event: Electron.IpcRendererEvent, payload: unknown) =>
         listener(payload as Parameters<typeof listener>[0]);
@@ -42,6 +45,20 @@ const bridge: L11Bridge = {
   fs: {
     home: () => ipcRenderer.invoke(IPC.fsHome),
     list: (path: string) => ipcRenderer.invoke(IPC.fsList, path),
+  },
+
+  capture: {
+    start: () => ipcRenderer.invoke(IPC.captureStart),
+    get: (id: string) => ipcRenderer.invoke(IPC.captureGet, id),
+    submit: (payload: {
+      id: string;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      comment: string;
+    }) => ipcRenderer.invoke(IPC.captureSubmit, payload),
+    cancel: () => ipcRenderer.invoke(IPC.captureCancel),
   },
 };
 

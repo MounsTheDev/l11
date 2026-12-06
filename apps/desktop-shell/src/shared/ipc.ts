@@ -3,6 +3,8 @@ export const IPC = {
   shellGetState: 'l11:shell:get-state',
   shellSetSettings: 'l11:shell:set-settings',
   shellEvent: 'l11:shell:event',
+  shellQuit: 'l11:shell:quit',
+  shellReportViewport: 'l11:shell:report-viewport',
 
   appLaunch: 'l11:app:launch',
 
@@ -18,6 +20,12 @@ export const IPC = {
 
   fsHome: 'l11:fs:home',
   fsList: 'l11:fs:list',
+
+  // Retour développeur : capture d'écran annotée (F2)
+  captureStart: 'l11:capture:start',
+  captureGet: 'l11:capture:get',
+  captureSubmit: 'l11:capture:submit',
+  captureCancel: 'l11:capture:cancel',
 } as const;
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC];

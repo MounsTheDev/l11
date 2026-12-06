@@ -51,6 +51,8 @@ npm run iso:docker     # build reproductible dans un conteneur Debian 13
 
 Détails : [docs/BUILD.md](docs/BUILD.md).
 
+> Reprise de session / état détaillé du projet : [docs/ETAT-PROJET.md](docs/ETAT-PROJET.md).
+
 ## Installer L11 dans le menu d'applications de votre Linux
 
 L'entrée du menu Démarrer de L11 ne sert qu'à l'intérieur de L11. Pour lancer
@@ -65,6 +67,21 @@ Cela crée `~/.local/share/applications/l11.desktop`, l'icône, et un lanceur
 `~/.local/bin/l11-desktop-launch` qui utilise le build packagé s'il est à jour,
 sinon `out/` + l'Electron local. Actions rapides : _Nouvelle fenêtre_,
 _Paramètres_, _Terminal_. Un second lancement réactive la fenêtre existante.
+
+## Retours avec capture (F2)
+
+`F2` (ou clic droit sur le bureau → _Signaler un problème_) ouvre une
+superposition : on sélectionne une zone, on écrit un commentaire, _Envoyer_.
+
+Chaque retour produit deux fichiers dans **`~/Images/L11-feedback/`** :
+
+```
+20261206-114501.png    la zone sélectionnée
+20261206-114501.json   commentaire, région, taille d'écran, réglages, versions
+```
+
+Le mode kiosque reste intact : la capture se ferme avec `Échap` ou _Annuler_.
+Aucune donnée n'est envoyée sur le réseau.
 
 ## Tests
 

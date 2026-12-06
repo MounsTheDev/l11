@@ -1,11 +1,14 @@
-import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
+import { app, ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import { IPC } from '../shared/ipc';
 import type { ShellSettings, SnapEdge } from '../shared/types';
 import { listDirectory, homePath } from './fs';
 import {
+  allowQuit,
   applySettings,
   closeWindow,
+  fitDesktopToViewport,
   focusWindow,
+  getDesktopWindow,
   getShellState,
   isTrustedWebContents,
   minimizeAllWindows,
@@ -67,6 +70,25 @@ export function registerIpc(): void {
         : undefined,
     };
     return applySettings(allowed);
+  });
+
+  ipcMain.handle(IPC.shellReportViewport, (event, width: unknown, height: unknown) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win !== getDesktopWindow()) throw new Error('expéditeur non autorisé');
+    const w = Number(width);
+    const h = Number(height);
+    if (!Number.isFinite(w) || !Number.isFinite(h)) throw new Error('taille invalide');
+    if (w < 320 || h < 240 || w > 10000 || h > 10000) throw new Error('taille invalide');
+    fitDesktopToViewport(w, h);
+    return true;
+  });
+
+  ipcMain.handle(IPC.shellQuit, (event) => {
+    assertTrusted(event.sender);
+    // Seule sortie autorisée en mode kiosque : Arrêter depuis Démarrer.
+    allowQuit();
+    app.quit();
+    return true;
   });
 
   ipcMain.handle(IPC.appLaunch, (event, appId: unknown, arg: unknown) => {

@@ -312,6 +312,35 @@ async function run() {
   check('bureau : barre des tâches et horloge', deskState.taskbar && deskState.clock);
   check('bureau : 4 icônes système', deskState.icons.length === 4, deskState.icons.join(', '));
   check('bureau : grille en colonnes', deskState.grid.includes('column'), deskState.grid);
+
+  // --- 1 bis. Kiosque : plein écran, pas de sortie accidentelle ----------
+  const geometry = await desk.json(`JSON.stringify({
+    w: innerWidth, h: innerHeight, sw: screen.width, sh: screen.height
+  })`);
+  check(
+    'kiosque : bureau à la taille de l’écran',
+    geometry.w <= geometry.sw && geometry.h <= geometry.sh && geometry.w >= geometry.sw - 8,
+    `${geometry.w}×${geometry.h} pour un écran ${geometry.sw}×${geometry.sh}`,
+  );
+  const bar = await desk.json(`(() => {
+    const b = document.querySelector('.taskbar').getBoundingClientRect();
+    return JSON.stringify({ top: Math.round(b.top), bottom: Math.round(b.bottom), vh: innerHeight });
+  })()`);
+  check(
+    'kiosque : barre des tâches entièrement visible',
+    bar.bottom <= bar.vh + 1 && bar.bottom > bar.vh - 60,
+    `bas ${bar.bottom} / ${bar.vh}`,
+  );
+
+  await desk.key('F4', 'F4', { keyCode: 115, alt: true, modifiers: 1 });
+  await sleep(700);
+  const afterAltF4 = await desk.json(`JSON.stringify({
+    alive: !!document.querySelector('.taskbar'),
+    startMenu: !!document.querySelector('.start')
+  })`);
+  check('kiosque : Alt+F4 ne quitte pas la session', afterAltF4.alive);
+  await desk.key('Escape', 'Escape', { keyCode: 27 });
+  await sleep(300);
   await desk.shot('desktop');
 
   // --- 2. Menu Démarrer ---------------------------------------------------
@@ -337,6 +366,34 @@ async function run() {
   })`);
   check('All : liste complète', all.items >= 8, `${all.items} entrées`);
   check('All : regroupement alphabétique', all.letters.length >= 3, all.letters.join(' '));
+
+  // Mise en page de la liste : pas de débordement, lettre au-dessus des entrées.
+  const allLayout = await desk.json(`(() => {
+    const body = document.querySelector('.start__body').getBoundingClientRect();
+    const panel = document.querySelector('.start').getBoundingClientRect();
+    const group = document.querySelector('.start__group');
+    const letter = group.querySelector('.start__letter').getBoundingClientRect();
+    const items = group.querySelector('.start__group-items').getBoundingClientRect();
+    const overflow = [...document.querySelectorAll('.start__allitem')]
+      .filter(el => { const b = el.getBoundingClientRect(); return b.right > panel.right - 8 || b.left < panel.left + 8; })
+      .length;
+    return JSON.stringify({
+      hScroll: document.querySelector('.start__body').scrollWidth - Math.ceil(body.width),
+      overflow,
+      letterAbove: letter.bottom <= items.top + 1,
+      columns: getComputedStyle(group.querySelector('.start__group-items')).gridTemplateColumns.split(' ').length
+    });
+  })()`);
+  check(
+    'All : pas de débordement horizontal',
+    allLayout.hScroll <= 1 && allLayout.overflow === 0,
+    `${allLayout.hScroll}px de trop, ${allLayout.overflow} éléments hors panneau`,
+  );
+  check(
+    'All : liste verticale (1 colonne)',
+    allLayout.letterAbove && allLayout.columns === 1,
+    `${allLayout.columns} colonnes`,
+  );
   await desk.shot('start-all');
 
   await desk.click('.start__layout-toggle button:nth-child(2)');
@@ -510,6 +567,26 @@ async function run() {
   const submenu = await desk.eval(`document.querySelectorAll('.l11-menu').length`);
   check('bureau : sous-menu Affichage', submenu >= 2, `${submenu} panneaux`);
 
+  // Ancrage mesuré : le sous-menu est collé au bord droit du panneau parent,
+  // à la hauteur de la ligne « Affichage ».
+  const anchor = await desk.json(`(() => {
+    const panels = [...document.querySelectorAll('.l11-menu')];
+    const parent = panels[0].getBoundingClientRect();
+    const child = panels[1].getBoundingClientRect();
+    const row = document.querySelector('.l11-menu .l11-menu__item').getBoundingClientRect();
+    return JSON.stringify({
+      gap: Math.round(child.left - parent.right),
+      rowOffset: Math.round(child.top - row.top),
+      childInside: child.right <= window.innerWidth - 2 && child.bottom <= window.innerHeight - 2
+    });
+  })()`);
+  check(
+    'bureau : sous-menu collé au panneau parent',
+    anchor.gap >= -2 && anchor.gap <= 8 && Math.abs(anchor.rowOffset) <= 4,
+    `écart ${anchor.gap}px, décalage vertical ${anchor.rowOffset}px`,
+  );
+  check('bureau : sous-menu dans la fenêtre', anchor.childInside);
+
   // clic sur « Grandes icônes »
   await desk.eval(`
     (() => {
@@ -609,6 +686,76 @@ async function run() {
   await desk.key('ArrowDown', 'ArrowDown', { keyCode: 40 });
   const kbSelected = await desk.eval(`document.querySelectorAll('.desk-icon.is-selected').length`);
   check('bureau : sélection au clavier', kbSelected === 1, `${kbSelected}`);
+
+  // --- 11. Arrêt : confirmation, annulation, puis sortie ------------------
+  // Raccourci de secours : Ctrl+Alt+Q doit ouvrir la même confirmation.
+  await desk.key('q', 'KeyQ', { keyCode: 81, control: true, alt: true, modifiers: 3 });
+  await waitFor(() => desk.eval(`!!document.querySelector('.dialog')`), {
+    label: 'dialogue via Ctrl+Alt+Q',
+  });
+  check('arrêt : Ctrl+Alt+Q ouvre la confirmation', true);
+  await desk.click('.dialog__actions .l11-btn');
+  await waitFor(() => desk.eval(`!document.querySelector('.dialog')`), {
+    label: 'fermeture du dialogue',
+  });
+
+  const openStopDialog = async () => {
+    await desk.click('.taskbtn--start');
+    await waitFor(() => desk.eval(`!!document.querySelector('.start')`), {
+      label: 'menu Démarrer',
+    });
+    await desk.click('.start__power');
+    await waitFor(() => desk.eval(`!!document.querySelector('.start__popover')`), {
+      label: 'menu d’alimentation',
+    });
+    await desk.eval(`
+      (() => {
+        const item = [...document.querySelectorAll('.start__popover button')]
+          .find(b => b.innerText.includes('Arrêter'));
+        item?.click();
+      })()
+    `);
+    await waitFor(() => desk.eval(`!!document.querySelector('.dialog')`), {
+      label: 'confirmation d’arrêt',
+    });
+  };
+
+  await openStopDialog();
+  const dialog = await desk.json(`JSON.stringify({
+    title: document.querySelector('.dialog__title')?.textContent,
+    buttons: [...document.querySelectorAll('.dialog__actions button')].map(b => b.textContent.trim()),
+    modal: document.querySelector('.dialog')?.getAttribute('role')
+  })`);
+  check(
+    'arrêt : confirmation demandée',
+    dialog.modal === 'alertdialog' && dialog.buttons.length === 2,
+    `${dialog.title} — ${dialog.buttons.join(' / ')}`,
+  );
+  await desk.shot('power-dialog');
+
+  await desk.click('.dialog__actions .l11-btn');
+  await waitFor(() => desk.eval(`!document.querySelector('.dialog')`), {
+    label: 'fermeture du dialogue',
+  });
+  check(
+    'arrêt : annuler laisse la session ouverte',
+    await desk.eval(`!!document.querySelector('.taskbar')`),
+  );
+
+  // Confirmation : la session doit réellement se terminer.
+  await openStopDialog();
+  await desk.click('.dialog__actions .l11-btn--accent');
+
+  let stopped = false;
+  for (let i = 0; i < 50 && !stopped; i += 1) {
+    await sleep(200);
+    stopped = await fetch(`http://127.0.0.1:${PORT}/json`)
+      .then(() => false)
+      .catch(() => true);
+  }
+  check('arrêt : « Arrêter » termine la session', stopped);
+  desk.close();
+  desk = null;
 
   console.log(`\n[e2e] ${results.length} vérifications, toutes réussies.`);
   console.log(`[e2e] captures : artifacts/e2e/`);

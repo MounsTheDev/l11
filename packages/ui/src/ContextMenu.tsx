@@ -9,7 +9,7 @@ export interface MenuItem {
   shortcut?: string;
   disabled?: boolean;
   checked?: boolean;
-  /** Sous-menu ouvert au survol, vers la droite. */
+  /** Sous-menu ouvert au survol, collé à la ligne parente. */
   submenu?: MenuItem[];
   onSelect?: () => void;
   separator?: boolean;
@@ -26,12 +26,15 @@ export interface ContextMenuProps {
 
 /**
  * Menu contextuel de style Windows 11 : panneau acrylique, icônes 16 px,
- * sous-menus au survol, navigation clavier (flèches, Entrée, Échap).
+ * sous-menus ancrés à la ligne survolée, navigation clavier.
+ *
+ * Le placement est mesuré : un sous-menu s'ouvre au bord droit du panneau
+ * parent, à la hauteur de sa ligne, et bascule à gauche s'il n'y a pas la place.
  */
 export function ContextMenu({ x, y, items, onClose, label = 'Menu contextuel' }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x, y });
-  const [openSub, setOpenSub] = useState<number | null>(null);
+  const [openSub, setOpenSub] = useState<{ index: number; x: number; y: number } | null>(null);
 
   // Le menu ne doit jamais sortir de la fenêtre.
   useLayoutEffect(() => {
@@ -41,7 +44,7 @@ export function ContextMenu({ x, y, items, onClose, label = 'Menu contextuel' }:
     const maxX = window.innerWidth - rect.width - 4;
     const maxY = window.innerHeight - rect.height - 4;
     setPos({ x: Math.max(4, Math.min(x, maxX)), y: Math.max(4, Math.min(y, maxY)) });
-  }, [x, y, items]);
+  }, [x, y]);
 
   useEffect(() => {
     const onDown = (event: MouseEvent) => {
@@ -63,8 +66,7 @@ export function ContextMenu({ x, y, items, onClose, label = 'Menu contextuel' }:
 
   const run = useCallback(
     (item: MenuItem) => {
-      if (item.disabled || item.separator) return;
-      if (item.submenu) return;
+      if (item.disabled || item.separator || item.submenu) return;
       item.onSelect?.();
       onClose();
     },
@@ -73,7 +75,7 @@ export function ContextMenu({ x, y, items, onClose, label = 'Menu contextuel' }:
 
   const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const buttons = Array.from(
-      ref.current?.querySelectorAll<HTMLButtonElement>(':scope > .l11-menu__item') ?? [],
+      ref.current?.querySelectorAll<HTMLButtonElement>(':scope .l11-menu__item') ?? [],
     ).filter((b) => !b.disabled);
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
     if (event.key === 'ArrowDown') {
@@ -105,8 +107,25 @@ export function ContextMenu({ x, y, items, onClose, label = 'Menu contextuel' }:
               role="menuitem"
               className={`l11-menu__item ${item.checked ? 'is-checked' : ''}`}
               aria-disabled={item.disabled || undefined}
+              aria-haspopup={item.submenu ? 'menu' : undefined}
+              aria-expanded={item.submenu ? openSub?.index === index : undefined}
               disabled={item.disabled}
-              onMouseEnter={() => setOpenSub(item.submenu ? index : null)}
+              onMouseEnter={(event) => {
+                if (!item.submenu) {
+                  setOpenSub(null);
+                  return;
+                }
+                // Ancrage mesuré : bord droit du panneau, hauteur de la ligne.
+                const row = event.currentTarget.getBoundingClientRect();
+                const panel = ref.current?.getBoundingClientRect();
+                const preferRight = (panel?.right ?? row.right) + 4;
+                const width = 214;
+                const x2 =
+                  preferRight + width > window.innerWidth - 8
+                    ? Math.max(4, (panel?.left ?? row.left) - width + 2)
+                    : preferRight;
+                setOpenSub({ index, x: x2, y: row.top });
+              }}
               onClick={() => run(item)}
             >
               <span className="l11-menu__icon">
@@ -120,10 +139,10 @@ export function ContextMenu({ x, y, items, onClose, label = 'Menu contextuel' }:
               {item.shortcut ? <span className="l11-menu__shortcut">{item.shortcut}</span> : null}
               {item.submenu ? <Icon name="chevronRight" size={12} /> : null}
             </button>
-            {item.submenu && openSub === index ? (
+            {item.submenu && openSub?.index === index ? (
               <ContextMenu
-                x={pos.x + 214}
-                y={pos.y + index * 30}
+                x={openSub.x}
+                y={openSub.y}
                 items={item.submenu}
                 onClose={onClose}
                 label={item.label}

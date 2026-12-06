@@ -10,6 +10,8 @@ interface StartMenuProps {
   onLaunch: (appId: string, arg?: string) => void;
   /** Épingle ou détache une application du menu Démarrer. */
   onTogglePin: (appId: string, pinned: boolean) => void;
+  /** Demande l'arrêt de la session (confirmation affichée par le bureau). */
+  onRequestStop: () => void;
   onClose: () => void;
 }
 
@@ -89,6 +91,7 @@ export function StartMenu({
   username,
   onLaunch,
   onTogglePin,
+  onRequestStop,
   onClose,
 }: StartMenuProps) {
   const [query, setQuery] = useState('');
@@ -354,8 +357,13 @@ export function StartMenu({
 
             <div className={`start__all-content ${allLayout === 'grid' ? 'is-grid' : ''}`}>
               {groups.map(([letter, entries]) => (
-                <div key={letter} className="start__group">
-                  <p className="start__letter" aria-label={`Lettre ${letter}`}>
+                <div
+                  key={letter}
+                  className="start__group"
+                  role="group"
+                  aria-label={`Applications : ${letter}`}
+                >
+                  <p className="start__letter" aria-hidden="true">
                     {letter}
                   </p>
                   <div className="start__group-items">
@@ -447,11 +455,12 @@ export function StartMenu({
                 type="button"
                 role="menuitem"
                 onClick={() => {
-                  window.close();
+                  setPowerOpen(false);
+                  onRequestStop();
                 }}
               >
                 <Icon name="power" size={16} />
-                Arrêter
+                Quitter L11
               </button>
             </div>
           ) : null}

@@ -4,6 +4,50 @@ import type { SnapEdge, ShellSettings, ShellState, WindowInfo } from '../shared/
 import { APPS, findApp } from './apps';
 import { getSettings, updateSettings } from './settings';
 
+/**
+ * Mode kiosque : le bureau occupe tout l'écran et refuse de se fermer.
+ * Désactivable pour le développement (fenêtre normale, Alt+F4 actif) :
+ *   L11_NO_KIOSK=1 npm run dev
+ */
+export const KIOSK =
+  process.env.L11_NO_KIOSK !== '1' && process.env.ELECTRON_RENDERER_URL === undefined;
+
+let quitAllowed = false;
+
+/** Autorise la fermeture du bureau (appelé par le canal shell:quit). */
+export function allowQuit(): void {
+  quitAllowed = true;
+}
+
+export function isQuitAllowed(): boolean {
+  return quitAllowed;
+}
+
+/**
+ * Certains compositeurs (XWayland + GNOME) donnent une surface plus grande
+ * que l'écran : la barre des tâches passe alors sous le bord visible.
+ * Le renderer signale la taille réelle de l'écran ; on recale la fenêtre.
+ */
+let viewportFixes = 0;
+
+export function fitDesktopToViewport(viewWidth: number, viewHeight: number): void {
+  const win = desktopWindow;
+  if (!win || win.isDestroyed()) return;
+  const b = win.getBounds();
+  const display = screen.getDisplayMatching(b);
+  const width = Math.max(320, Math.min(Math.round(viewWidth), b.width, display.bounds.width));
+  const height = Math.max(240, Math.min(Math.round(viewHeight), b.height, display.bounds.height));
+  if (width === b.width && height === b.height) return;
+  if (viewportFixes >= 3) return;
+  viewportFixes += 1;
+  if (win.isKiosk()) win.setKiosk(false);
+  if (win.isFullScreen()) win.setFullScreen(false);
+  win.setBounds({ x: display.bounds.x, y: display.bounds.y, width, height });
+  console.warn(
+    `[l11] bureau recadré à ${width}×${height} (surface compositeur ${b.width}×${b.height})`,
+  );
+}
+
 /** Hauteur réservée à la barre des tâches (correspond à --l11-taskbar-height). */
 const TASKBAR_HEIGHT = 48;
 const MIN_WIDTH = 460;
@@ -94,7 +138,7 @@ export function createDesktop(): BrowserWindow {
     movable: false,
     minimizable: false,
     maximizable: false,
-    fullscreenable: false,
+    fullscreenable: KIOSK,
     skipTaskbar: true,
     hasShadow: false,
     title: 'L11',
@@ -106,9 +150,27 @@ export function createDesktop(): BrowserWindow {
   win.setAlwaysOnTop(false);
   desktopWindow = win;
 
-  // Le bureau ne doit jamais quitter l'écran principal.
+  if (KIOSK) {
+    // Plein écran sans cadre : aucun raccourci système pour en sortir.
+    // Seul le menu Démarrer → Arrêter ferme la session.
+    win.setKiosk(true);
+    win.setFullScreen(true);
+  }
+
+  // Le bureau ne se ferme que si la session a été arrêtée depuis Démarrer.
+  win.on('close', (event) => {
+    if (!quitAllowed) event.preventDefault();
+  });
+
   win.on('closed', () => {
     desktopWindow = null;
+  });
+
+  // Un renderer qui meurt ne doit pas laisser un écran figé sans issue.
+  win.webContents.on('render-process-gone', () => {
+    if (quitAllowed || win.isDestroyed()) return;
+    console.error('[l11] bureau : renderer interrompu, rechargement');
+    win.reload();
   });
 
   // Les liens externes s'ouvrent hors de la coquille, jamais dans un renderer L11.
@@ -118,7 +180,10 @@ export function createDesktop(): BrowserWindow {
   });
 
   loadRenderer(win, '/desk');
-  win.once('ready-to-show', () => win.showInactive());
+  win.once('ready-to-show', () => {
+    win.showInactive();
+    if (KIOSK) win.setFullScreen(true);
+  });
   return win;
 }
 
@@ -350,6 +415,12 @@ export function applySettings(patch: Partial<ShellSettings>): ShellState {
 export function toggleDesktopStartMenu(): void {
   if (!desktopWindow || desktopWindow.isDestroyed()) return;
   desktopWindow.webContents.send('l11:shell:event', { type: 'toggle-start' });
+}
+
+/** Demande l'ouverture du dialogue d'arrêt (raccourci clavier global). */
+export function requestQuitDialog(): void {
+  if (!desktopWindow || desktopWindow.isDestroyed()) return;
+  desktopWindow.webContents.send('l11:shell:event', { type: 'quit-request' });
 }
 
 /** Vrai si le WebContents appartient à une fenêtre créée par la coquille. */

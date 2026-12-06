@@ -6,6 +6,7 @@ import { Taskbar } from './Taskbar';
 import { StartMenu } from './StartMenu';
 import { QuickSettings } from './QuickSettings';
 import { DesktopIcons, type DesktopItem } from './DesktopIcons';
+import { PowerDialog } from './PowerDialog';
 import { wallpaperById } from './wallpapers';
 
 interface MenuState {
@@ -20,12 +21,25 @@ export function Desktop() {
   const [startOpen, setStartOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [menu, setMenu] = useState<MenuState | null>(null);
+  const [stopDialog, setStopDialog] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
 
   const closeAll = useCallback(() => {
     setStartOpen(false);
     setQuickOpen(false);
     setMenu(null);
+  }, []);
+  // La géométrie réelle de l'écran vient du renderer : si le compositeur a
+  // agrandi la fenêtre au-delà de l'écran, la barre des tâches sortirait du
+  // cadre. On recale dès le premier rendu puis à chaque redimensionnement.
+  useEffect(() => {
+    if (!window.l11) return;
+    const report = () => {
+      void window.l11.shell.reportViewport(window.screen.width, window.screen.height);
+    };
+    report();
+    window.addEventListener('resize', report);
+    return () => window.removeEventListener('resize', report);
   }, []);
 
   // Super (touche seule) est traduit en événement par le processus principal.
@@ -36,6 +50,12 @@ export function Desktop() {
         setQuickOpen(false);
         setMenu(null);
         setStartOpen((open) => !open);
+      }
+      if (event.type === 'quit-request') {
+        setStartOpen(false);
+        setQuickOpen(false);
+        setMenu(null);
+        setStopDialog(true);
       }
     });
   }, []);
@@ -120,6 +140,12 @@ export function Desktop() {
         },
         { separator: true },
         {
+          label: 'Signaler un problème',
+          icon: 'info',
+          shortcut: 'F2',
+          onSelect: () => void window.l11.capture.start(),
+        },
+        {
           label: 'Ouvrir le Terminal',
           icon: 'prompt',
           onSelect: () => void window.l11.apps.launch('terminal'),
@@ -177,6 +203,17 @@ export function Desktop() {
         }}
       />
 
+      {stopDialog ? (
+        <PowerDialog
+          onCancel={() => setStopDialog(false)}
+          onConfirm={() => {
+            setStopDialog(false);
+            // Seule sortie du kiosque : le processus principal ferme la session.
+            void window.l11.shell.quit();
+          }}
+        />
+      ) : null}
+
       {menu ? (
         <ContextMenu
           x={menu.x}
@@ -204,6 +241,11 @@ export function Desktop() {
                 : settings.pinnedApps.filter((id) => id !== appId),
             })
           }
+          onRequestStop={() => {
+            setStartOpen(false);
+            setMenu(null);
+            setStopDialog(true);
+          }}
         />
       ) : null}
 

@@ -78,4 +78,5 @@ export type SnapEdge =
 export type ShellEvent =
   | { type: 'state'; state: ShellState }
   | { type: 'toggle-start' }
+  | { type: 'quit-request' }
   | { type: 'toast'; message: string };
