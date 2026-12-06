@@ -46,6 +46,20 @@ npm run dist:linux -w l11-desktop
 `linux-unpacked` est l'entrée utilisée par l'ISO : elle contient le binaire
 `l11-desktop`, les ressources et `chrome-sandbox`.
 
+## 2 bis. Entrée dans le menu d'applications de l'hôte
+
+Pour retrouver L11 dans le menu de la machine de développement :
+
+```bash
+bash scripts/install-launcher.sh
+# -> ~/.local/share/applications/l11.desktop
+# -> ~/.local/bin/l11-desktop-launch (journal : ~/.local/state/l11/launcher.log)
+```
+
+Le lanceur préfère `release/linux-unpacked` s'il est plus récent que `out/`,
+sinon il démarre `out/` avec l'Electron local. Après une modification du code,
+`npm run build` suffit : l'entrée du menu reste la même.
+
 ## 3. Image ISO
 
 ```bash

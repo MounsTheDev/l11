@@ -51,6 +51,21 @@ npm run iso:docker     # build reproductible dans un conteneur Debian 13
 
 Détails : [docs/BUILD.md](docs/BUILD.md).
 
+## Installer L11 dans le menu d'applications de votre Linux
+
+L'entrée du menu Démarrer de L11 ne sert qu'à l'intérieur de L11. Pour lancer
+la coquille depuis **GNOME / KDE / Xfce** de votre machine :
+
+```bash
+bash scripts/install-launcher.sh            # ajoute « L11 » au menu (utilisateur, sans root)
+bash scripts/install-launcher.sh --remove   # retire l'entrée
+```
+
+Cela crée `~/.local/share/applications/l11.desktop`, l'icône, et un lanceur
+`~/.local/bin/l11-desktop-launch` qui utilise le build packagé s'il est à jour,
+sinon `out/` + l'Electron local. Actions rapides : _Nouvelle fenêtre_,
+_Paramètres_, _Terminal_. Un second lancement réactive la fenêtre existante.
+
 ## Tests
 
 ```bash
