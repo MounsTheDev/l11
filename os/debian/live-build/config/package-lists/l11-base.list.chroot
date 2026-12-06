@@ -1,0 +1,27 @@
+# Noyau et amorçage (live)
+linux-image-amd64
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+initramfs-tools
+console-setup
+keyboard-configuration
+locales
+sudo
+ca-certificates
+curl
+wget
+nano
+less
+
+# Amorçage BIOS + UEFI
+grub-efi-amd64
+grub-pc-bin
+syslinux
+syslinux-common
+isolinux
+xorriso
+squashfs-tools
+mtools
+dosfstools

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question ou discussion
+    url: https://github.com/l11-os/l11/discussions
+    about: Pour l'aide, les idées et les questions ouvertes.
+  - name: Vulnérabilité de sécurité
+    url: https://github.com/l11-os/l11/security/advisories/new
+    about: Ne signalez jamais une faille dans une issue publique.

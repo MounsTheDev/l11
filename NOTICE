@@ -1,0 +1,40 @@
+# NOTICE — marques, assets et licences tierces
+
+## Absence d'affiliation
+
+L11 est un projet **indépendant**, non affilié à Microsoft Corporation, non
+sponsorisé et non approuvé par Microsoft. « Windows », « Windows 11 », le logo
+Windows et les autres marques Microsoft sont la propriété de Microsoft
+Corporation. Ils ne sont cités ici que de façon **descriptive** (compatibilité
+visuelle / interopérabilité), conformément à un usage nominatif raisonnable.
+
+Le nom commercial du projet est **L11**. Le dossier de travail s'appelle
+`Windows-L11` uniquement comme nom de code interne ; il doit être renommé avant
+toute distribution publique.
+
+## Aucun asset propriétaire Microsoft n'est distribué
+
+Le dépôt ne contient **pas** :
+
+- la police Segoe UI ni Segoe Fluent Icons (remplacées par Inter + Noto Sans,
+  et par `@fluentui/system-icons` publié sous licence MIT) ;
+- d'images, sons, curseurs, thèmes ou captures Windows ;
+- de code binaire Microsoft.
+
+Si vous contribuez, **n'ajoutez jamais** d'asset extrait d'une installation
+Windows. Les pull requests contenant de tels fichiers seront fermées.
+
+## Composants tiers
+
+| Composant | Licence | Usage |
+| --- | --- | --- |
+| Electron | MIT | runtime de la coquille graphique |
+| React / React DOM | MIT | rendu de l'interface |
+| Vite / electron-vite | MIT | build |
+| TypeScript | Apache-2.0 | typage |
+| @fluentui/system-icons | MIT | iconographie |
+| Inter | SIL OFL 1.1 | police d'interface |
+| Debian 13 « Trixie » | licences libres (DFSG) | base système |
+
+Voir `package-lock.json` et `os/debian/live-build/package-lists/` pour la liste
+exhaustive générée à la construction.

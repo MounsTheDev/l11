@@ -1,0 +1,37 @@
+#!/bin/bash
+# l11-session — démarre la coquille de bureau L11.
+#
+# Architecture : X11 + openbox (gestion des fenêtres non-L11) + picom
+# (compositeur pour la transparence/Mica) + la coquille Electron, qui occupe
+# tout l'écran et sert de bureau, de barre des tâches et de menu Démarrer.
+set -u
+
+export XDG_SESSION_TYPE=x11
+export XDG_CURRENT_DESKTOP=L11
+export XDG_SESSION_DESKTOP=L11
+export XDG_CONFIG_DIRS="/etc/xdg:${XDG_CONFIG_DIRS:-}"
+export XDG_DATA_DIRS="/usr/local/share:/usr/share:${XDG_DATA_DIRS:-}"
+
+logger -t l11-session "démarrage de la session L11"
+
+# Fond neutre sous la coquille : évite un flash noir si Electron démarre lentement.
+xsetroot -solid "#0b1220" 2>/dev/null || true
+xset s off -dpms 2>/dev/null || true
+
+# Compositeur : transparence des fenêtres, ombres, flou d'arrière-plan.
+picom --config /etc/xdg/l11/picom.conf --daemon 2>/dev/null || \
+  logger -t l11-session "picom indisponible : transparence désactivée"
+
+# Gestionnaire de fenêtres pour les applications tierces (firefox, etc.).
+openbox --config-file /etc/xdg/openbox/rc.xml 2>/dev/null || \
+  logger -t l11-session "openbox indisponible"
+
+# Coquille L11 : bureau + barre des tâches + menu Démarrer.
+if ! command -v l11-desktop >/dev/null 2>&1; then
+  logger -t l11-session "l11-desktop introuvable — voir /opt/l11"
+  xmessage -center "L11 n'est pas installé : /usr/local/bin/l11-desktop manquant." &
+  sleep 30
+fi
+
+# `exec` : la fin de la coquille termine la session, comme l'explorateur Windows.
+exec l11-desktop --ozone-platform=x11 >>"${HOME}/.local/share/l11/session.log" 2>&1

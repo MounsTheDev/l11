@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build coquille + paquet Debian
+        run: |
+          npm run build
+          npx electron-builder --linux dir deb --config electron-builder.yml
+        working-directory: apps/desktop-shell
+
+      - name: Préparer l'overlay ISO
+        run: |
+          mkdir -p os/debian/stage/opt
+          cp -a apps/desktop-shell/release/linux-unpacked os/debian/stage/opt/l11
+
+      - name: Construire l'ISO
+        run: |
+          docker run --rm --privileged -v "$PWD:/src" -w /src \
+            -e L11_SKIP_SHELL_BUILD=1 \
+            debian:trixie bash -lc '
+              apt-get update &&
+              apt-get install -y --no-install-recommends live-build debootstrap \
+                xorriso squashfs-tools mtools dosfstools syslinux syslinux-common \
+                isolinux grub-efi-amd64-bin ca-certificates file &&
+              bash os/debian/scripts/build-iso.sh'
+
+      - name: Sommes de contrôle
+        run: |
+          cd os/debian/live-build
+          sha256sum *.iso > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publier
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            os/debian/live-build/*.iso
+            os/debian/live-build/SHA256SUMS.txt
+            apps/desktop-shell/release/*.deb

@@ -1,0 +1,35 @@
+name: Demande de fonctionnalité
+description: Proposer une amélioration de l'expérience bureau ou du système
+labels: ['enhancement', 'triage']
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Besoin
+      description: Le problème vécu, pas seulement la solution souhaitée.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposition
+      description: Comportement visé, y compris les états clavier, tactile et accessibilité.
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Portée
+      options:
+        - Cohérence visuelle avec Windows 11
+        - Nouvelle application
+        - Intégration système Debian
+        - Performance / démarrage
+        - Accessibilité
+  - type: checkboxes
+    id: assets
+    attributes:
+      label: Assets
+      options:
+        - label: Je confirme que ma proposition n'exige aucun asset propriétaire Microsoft.
+          required: true

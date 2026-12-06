@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=L11
+Comment=Bureau L11 (Debian 13 Trixie)
+Exec=/usr/local/bin/l11-session
+Type=Application
+DesktopNames=L11
+X-LightDM-DesktopName=L11

@@ -1,0 +1,38 @@
+appId: org.l11.desktop
+productName: L11
+copyright: Copyright © 2026 L11 contributors
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+asar: true
+linux:
+  executableName: l11-desktop
+  target:
+    - deb
+    - AppImage
+  category: System
+  synopsis: Bureau L11 pour Debian 13 Trixie
+  description: Environnement de bureau Electron inspiré de Windows 11, pour Debian Trixie.
+  maintainer: L11 contributors <maintainers@l11.invalid>
+  desktop:
+    entry:
+      Name: L11 Desktop
+      Comment: Coquille de bureau L11
+      Exec: l11-desktop
+      Terminal: false
+      Type: Application
+      Categories: System;DesktopSettings;
+deb:
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0

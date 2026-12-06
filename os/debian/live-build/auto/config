@@ -1,0 +1,31 @@
+#!/bin/sh
+# Configuration live-build pour L11 — Debian 13 « Trixie ».
+# Ce fichier est exécuté par `lb config` (voir scripts/build-iso.sh).
+set -e
+
+lb config noauto \
+  --mode debian \
+  --distribution trixie \
+  --architectures amd64 \
+  --binary-images iso-hybrid \
+  --debian-installer none \
+  --bootloaders "syslinux,grub-efi" \
+  --bootappend-live "boot=live components quiet splash hostname=l11 username=l11" \
+  --bootappend-live-failsafe "boot=live components memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal" \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --iso-application "L11" \
+  --iso-preparer "L11 contributors" \
+  --iso-publisher "L11 — https://github.com/l11-os/l11" \
+  --iso-volume "L11_TRIXIE" \
+  --linux-flavours amd64 \
+  --memtest none \
+  --apt-recommends true \
+  --apt-indices false \
+  --firmware-binary false \
+  --firmware-chroot false \
+  --win32-loader false \
+  --zsync false \
+  --compression xz \
+  --chroot-filesystem squashfs \
+  --image-name "l11-trixie-amd64" \
+  "$@"

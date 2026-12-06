@@ -1,0 +1,194 @@
+/* Composants partagés L11 — dépend des variables de @l11/tokens/tokens.css */
+
+/* ---------------------------------------------------------------- Boutons */
+.l11-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--l11-radius-control);
+  border: 1px solid var(--l11-control-border);
+  border-bottom-color: var(--l11-control-border-bottom);
+  background: var(--l11-control-bg);
+  color: var(--l11-text-primary);
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background var(--l11-dur-fast) var(--l11-ease-decelerate),
+    border-color var(--l11-dur-fast) var(--l11-ease-decelerate);
+}
+.l11-btn:hover {
+  background: var(--l11-subtle-hover);
+}
+.l11-btn:active {
+  background: var(--l11-subtle-pressed);
+}
+.l11-btn--subtle {
+  border-color: transparent;
+  background: transparent;
+}
+.l11-btn--subtle:hover {
+  background: var(--l11-subtle-hover);
+  border-color: transparent;
+}
+.l11-btn--accent {
+  background: var(--l11-accent);
+  border-color: rgba(255, 255, 255, 0.08);
+  border-bottom-color: rgba(0, 0, 0, 0.24);
+  color: var(--l11-text-on-accent);
+}
+.l11-btn--accent:hover {
+  background: var(--l11-accent-light1);
+}
+.l11-btn--accent:active {
+  background: var(--l11-accent-dark1);
+}
+.l11-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- Fenêtre */
+.l11-window {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+  background: var(--l11-mica-bg);
+  backdrop-filter: blur(48px) saturate(150%);
+  border-radius: var(--l11-radius-window);
+  border: 1px solid var(--l11-stroke);
+  overflow: hidden;
+  color: var(--l11-text-primary);
+  animation: l11-window-in var(--l11-dur-slow) var(--l11-ease-spring);
+}
+.l11-window.is-maximized {
+  border-radius: 0;
+  border-color: transparent;
+}
+@keyframes l11-window-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ------------------------------------------------------- Barre de titre */
+.l11-caption {
+  display: flex;
+  align-items: center;
+  height: var(--l11-caption-height);
+  flex: 0 0 var(--l11-caption-height);
+  padding-left: 12px;
+  gap: 8px;
+  -webkit-app-region: drag;
+  background: var(--l11-titlebar-bg);
+}
+.l11-caption__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.l11-caption__icon {
+  color: var(--l11-text-secondary);
+  flex: none;
+}
+.l11-caption__text {
+  font-size: 12px;
+  color: var(--l11-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.l11-caption__extra {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  -webkit-app-region: no-drag;
+}
+.l11-caption__buttons {
+  display: flex;
+  align-self: stretch;
+  -webkit-app-region: no-drag;
+}
+.l11-captionbtn-wrap {
+  position: relative;
+  display: flex;
+}
+
+.l11-captionbtn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--l11-text-primary);
+  cursor: default;
+  transition: background var(--l11-dur-fast) linear;
+}
+.l11-captionbtn:hover {
+  background: var(--l11-subtle-hover);
+}
+.l11-captionbtn:active {
+  background: var(--l11-subtle-pressed);
+}
+.l11-captionbtn--close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+.l11-captionbtn--close:active {
+  background: #b0261a;
+  color: #fff;
+}
+
+/* Aperçu des dispositions d'ancrage */
+.l11-snap-hint {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  width: 132px;
+  padding: 8px;
+  border-radius: var(--l11-radius-surface);
+  background: var(--l11-acrylic-elevated);
+  border: 1px solid var(--l11-acrylic-stroke);
+  box-shadow: var(--l11-flyout-shadow);
+  font-size: 11px;
+  color: var(--l11-text-secondary);
+  z-index: 20;
+}
+.l11-snap-hint p {
+  margin: 0 0 6px;
+  font-size: 11px;
+}
+.l11-snap-hint small {
+  display: block;
+  margin-top: 6px;
+  color: var(--l11-text-tertiary);
+}
+.l11-snap-hint__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  height: 46px;
+}
+.l11-snap-hint__grid span {
+  border-radius: 3px;
+  border: 1px solid var(--l11-accent);
+  background: var(--l11-accent-tint);
+}
+
+.l11-window__content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}

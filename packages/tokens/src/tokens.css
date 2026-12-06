@@ -1,0 +1,225 @@
+/* ==========================================================================
+   L11 — jetons de design (Fluent / Windows 11)
+   Chargé une fois dans chaque renderer (bureau et fenêtres d'application).
+   Les thèmes sont pilotés par [data-theme="light|dark"] posé sur <html>.
+   ========================================================================== */
+
+:root {
+  /* --- Typographie ------------------------------------------------------ */
+  --l11-font-ui:
+    'Segoe UI Variable Text', 'Segoe UI', 'Inter', 'Noto Sans', system-ui, -apple-system, sans-serif;
+  --l11-font-display:
+    'Segoe UI Variable Display', 'Segoe UI', 'Inter', 'Noto Sans', system-ui, sans-serif;
+  --l11-font-mono: 'Cascadia Code', 'JetBrains Mono', 'Noto Sans Mono', ui-monospace, monospace;
+
+  --l11-text-caption: 12px;
+  --l11-text-body: 14px;
+  --l11-text-body-strong: 14px;
+  --l11-text-subtitle: 20px;
+  --l11-text-title: 28px;
+  --l11-text-title-large: 40px;
+
+  /* --- Rayons ----------------------------------------------------------- */
+  --l11-radius-control: 4px;
+  --l11-radius-surface: 8px;
+  --l11-radius-window: 8px;
+  --l11-radius-pill: 999px;
+
+  /* --- Mouvement -------------------------------------------------------- */
+  --l11-dur-fast: 100ms;
+  --l11-dur-normal: 167ms;
+  --l11-dur-slow: 250ms;
+  --l11-ease-decelerate: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --l11-ease-accelerate: cubic-bezier(0.7, 0, 1, 0.5);
+  --l11-ease-spring: cubic-bezier(0.13, 1.02, 0.24, 1);
+
+  /* --- Dimensions de la coquille ---------------------------------------- */
+  --l11-taskbar-height: 48px;
+  --l11-taskbar-icon: 24px;
+  --l11-caption-height: 32px;
+
+  /* --- Accent (remplacé au runtime par le thème actif) ------------------ */
+  --l11-accent: #0078d4;
+  --l11-accent-dark1: #006cbd;
+  --l11-accent-dark2: #005fa5;
+  --l11-accent-dark3: #00528c;
+  --l11-accent-light1: #1a86d9;
+  --l11-accent-light2: #3394de;
+  --l11-accent-light3: #4da3e4;
+  --l11-accent-text: #ffffff;
+  --l11-accent-tint: rgba(0, 120, 212, 0.14);
+
+  /* --- Divers ----------------------------------------------------------- */
+  --l11-focus-ring: 2px solid var(--l11-accent);
+  --l11-blur: 60px;
+  --l11-wallpaper: radial-gradient(circle at 20% 20%, #0a4a7a, #06101d 70%);
+}
+
+/* --------------------------------------------------------------------------
+   Thème clair
+   -------------------------------------------------------------------------- */
+:root,
+[data-theme='light'] {
+  --l11-text-primary: #1b1b1f;
+  --l11-text-secondary: #5c5c66;
+  --l11-text-tertiary: #8a8a94;
+  --l11-text-on-accent: var(--l11-accent-text);
+
+  --l11-layer: #f3f3f3;
+  --l11-layer-alt: #f9f9f9;
+  --l11-card: #ffffff;
+  --l11-solid: #ffffff;
+  --l11-stroke: rgba(0, 0, 0, 0.06);
+  --l11-stroke-strong: rgba(0, 0, 0, 0.12);
+  --l11-divider: rgba(0, 0, 0, 0.08);
+
+  --l11-subtle-hover: rgba(0, 0, 0, 0.045);
+  --l11-subtle-pressed: rgba(0, 0, 0, 0.08);
+  --l11-selection: rgba(0, 0, 0, 0.05);
+
+  /* Acrylique de la barre des tâches / menu Démarrer */
+  --l11-acrylic-bg: rgba(249, 249, 249, 0.72);
+  --l11-acrylic-bg-strong: rgba(255, 255, 255, 0.82);
+  --l11-acrylic-elevated: rgba(255, 255, 255, 0.92);
+  --l11-acrylic-stroke: rgba(0, 0, 0, 0.08);
+  --l11-acrylic-shadow: 0 8px 32px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
+
+  /* Mica des fenêtres */
+  --l11-mica-bg: rgba(243, 243, 243, 0.82);
+  --l11-mica-alt: rgba(238, 238, 238, 0.86);
+  --l11-titlebar-bg: rgba(243, 243, 243, 0.62);
+
+  --l11-flyout-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  --l11-control-bg: rgba(255, 255, 255, 0.7);
+  --l11-control-border: rgba(0, 0, 0, 0.1);
+  --l11-control-border-bottom: rgba(0, 0, 0, 0.2);
+
+  color-scheme: light;
+}
+
+/* --------------------------------------------------------------------------
+   Thème sombre
+   -------------------------------------------------------------------------- */
+[data-theme='dark'] {
+  --l11-text-primary: #ffffff;
+  --l11-text-secondary: #c8c8cf;
+  --l11-text-tertiary: #9a9aa3;
+  --l11-text-on-accent: #ffffff;
+
+  --l11-layer: #202020;
+  --l11-layer-alt: #272727;
+  --l11-card: #2b2b2b;
+  --l11-solid: #1c1c1c;
+  --l11-stroke: rgba(255, 255, 255, 0.08);
+  --l11-stroke-strong: rgba(255, 255, 255, 0.16);
+  --l11-divider: rgba(255, 255, 255, 0.1);
+
+  --l11-subtle-hover: rgba(255, 255, 255, 0.06);
+  --l11-subtle-pressed: rgba(255, 255, 255, 0.1);
+  --l11-selection: rgba(255, 255, 255, 0.08);
+
+  --l11-acrylic-bg: rgba(32, 32, 32, 0.72);
+  --l11-acrylic-bg-strong: rgba(44, 44, 44, 0.82);
+  --l11-acrylic-elevated: rgba(44, 44, 44, 0.94);
+  --l11-acrylic-stroke: rgba(255, 255, 255, 0.08);
+  --l11-acrylic-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+
+  --l11-mica-bg: rgba(32, 32, 32, 0.82);
+  --l11-mica-alt: rgba(38, 38, 38, 0.86);
+  --l11-titlebar-bg: rgba(32, 32, 32, 0.6);
+
+  --l11-flyout-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --l11-control-bg: rgba(255, 255, 255, 0.06);
+  --l11-control-border: rgba(255, 255, 255, 0.09);
+  --l11-control-border-bottom: rgba(255, 255, 255, 0.2);
+
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--l11-font-ui);
+  font-size: var(--l11-text-body);
+  color: var(--l11-text-primary);
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  user-select: none;
+}
+
+::selection {
+  background: var(--l11-accent-tint);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: var(--l11-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Barres de défilement fines, comme dans Windows 11 */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--l11-stroke-strong);
+  border: 4px solid transparent;
+  background-clip: content-box;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--l11-text-tertiary);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Élévations réutilisables */
+.l11-flyout {
+  background: var(--l11-acrylic-elevated);
+  backdrop-filter: blur(var(--l11-blur)) saturate(160%);
+  border: 1px solid var(--l11-acrylic-stroke);
+  border-radius: var(--l11-radius-surface);
+  box-shadow: var(--l11-flyout-shadow);
+}
+
+.l11-card {
+  background: var(--l11-card);
+  border: 1px solid var(--l11-stroke);
+  border-radius: var(--l11-radius-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --l11-stroke: rgba(0, 0, 0, 0.4);
+    --l11-divider: rgba(0, 0, 0, 0.4);
+  }
+}

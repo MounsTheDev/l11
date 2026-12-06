@@ -1,0 +1,114 @@
+import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
+import { IPC } from '../shared/ipc';
+import type { ShellSettings, SnapEdge } from '../shared/types';
+import { listDirectory, homePath } from './fs';
+import {
+  applySettings,
+  closeWindow,
+  focusWindow,
+  getShellState,
+  isTrustedWebContents,
+  minimizeWindow,
+  openApp,
+  snapWindow,
+  toggleMaximize,
+  toggleWindow,
+  windowInfo,
+} from './window-manager';
+import { BrowserWindow } from 'electron';
+
+const SNAP_EDGES = new Set<SnapEdge>(['left', 'right', 'maximize', 'top', 'top-left', 'top-right']);
+
+function assertTrusted(sender: WebContents): void {
+  if (!isTrustedWebContents(sender)) {
+    throw new Error('expéditeur IPC non autorisé');
+  }
+}
+
+/** Fenêtre appelante, uniquement si elle appartient à la coquille. */
+function senderWindow(sender: WebContents): BrowserWindow {
+  assertTrusted(sender);
+  const win = BrowserWindow.fromWebContents(sender);
+  if (!win) throw new Error('aucune fenêtre associée à cet expéditeur');
+  return win;
+}
+
+export function registerIpc(): void {
+  ipcMain.handle(IPC.shellGetState, (event) => {
+    assertTrusted(event.sender);
+    return getShellState();
+  });
+
+  ipcMain.handle(IPC.shellSetSettings, (event, patch: Partial<ShellSettings>) => {
+    assertTrusted(event.sender);
+    if (typeof patch !== 'object' || patch === null || Array.isArray(patch)) {
+      throw new Error('paramètres invalides');
+    }
+    const allowed: Partial<ShellSettings> = {
+      theme: patch.theme,
+      accent: patch.accent,
+      wallpaper: patch.wallpaper,
+      transparency: patch.transparency,
+    };
+    return applySettings(allowed);
+  });
+
+  ipcMain.handle(IPC.appLaunch, (event, appId: unknown) => {
+    assertTrusted(event.sender);
+    if (typeof appId !== 'string' || appId.length > 64) throw new Error('application inconnue');
+    openApp(appId);
+    return true;
+  });
+
+  ipcMain.handle(IPC.winMinimize, (event) => {
+    minimizeWindow(senderWindow(event.sender).id);
+    return true;
+  });
+
+  ipcMain.handle(IPC.winToggleMaximize, (event) => {
+    toggleMaximize(senderWindow(event.sender).id);
+    return true;
+  });
+
+  ipcMain.handle(IPC.winClose, (event) => {
+    closeWindow(senderWindow(event.sender).id);
+    return true;
+  });
+
+  ipcMain.handle(IPC.winSnap, (event, edge: SnapEdge) => {
+    if (!SNAP_EDGES.has(edge)) throw new Error('ancrage inconnu');
+    snapWindow(senderWindow(event.sender).id, edge);
+    return true;
+  });
+
+  ipcMain.handle(IPC.winActivate, (event, winId: unknown) => {
+    assertTrusted(event.sender);
+    if (typeof winId !== 'number' || !Number.isInteger(winId)) throw new Error('fenêtre inconnue');
+    focusWindow(winId);
+    return true;
+  });
+
+  ipcMain.handle(IPC.winToggle, (event, winId: unknown) => {
+    assertTrusted(event.sender);
+    if (typeof winId !== 'number' || !Number.isInteger(winId)) throw new Error('fenêtre inconnue');
+    toggleWindow(winId);
+    return true;
+  });
+
+  ipcMain.handle(IPC.winGetContext, (event) => {
+    assertTrusted(event.sender);
+    const win = BrowserWindow.fromWebContents(event.sender);
+    return win ? windowInfo(win) : null;
+  });
+
+  ipcMain.handle(IPC.fsHome, (event) => {
+    assertTrusted(event.sender);
+    return homePath();
+  });
+
+  ipcMain.handle(IPC.fsList, async (event: IpcMainInvokeEvent, dir: unknown) => {
+    assertTrusted(event.sender);
+    if (typeof dir !== 'string') throw new Error('chemin invalide');
+    return listDirectory(dir);
+  });
+}

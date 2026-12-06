@@ -1,0 +1,28 @@
+{
+  "name": "l11",
+  "private": true,
+  "version": "0.1.0",
+  "description": "L11 — distribution Linux (Debian 13 Trixie) avec un environnement de bureau Electron inspiré de Windows 11",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @l11/desktop-shell",
+    "build": "npm run build -w @l11/desktop-shell",
+    "dist:linux": "npm run dist:linux -w @l11/desktop-shell",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "iso": "bash os/debian/scripts/build-iso.sh",
+    "iso:docker": "bash os/debian/scripts/build-iso-docker.sh"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules
+dist
+out
+release
+coverage
+os/debian/live-build/output
+os/debian/live-build/cache
+package-lock.json
+*.iso

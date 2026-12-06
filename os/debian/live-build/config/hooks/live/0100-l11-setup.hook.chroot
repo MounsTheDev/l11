@@ -1,0 +1,76 @@
+#!/bin/bash
+# Hook live-build exécuté à l'intérieur du chroot, après l'installation des
+# paquets et la copie de includes.chroot.
+set -euo pipefail
+
+echo "[l11] identité du système"
+cat > /etc/os-release <<'EOF'
+PRETTY_NAME="L11 0.1 (Trixie)"
+NAME="L11"
+VERSION_ID="0.1"
+VERSION="0.1 (Trixie)"
+VERSION_CODENAME=trixie
+ID=l11
+ID_LIKE=debian
+HOME_URL="https://github.com/l11-os/l11"
+BUG_REPORT_URL="https://github.com/l11-os/l11/issues"
+ANSI_COLOR="0;34"
+LOGO=l11-logo
+EOF
+ln -sf /etc/os-release /etc/lsb-release
+echo "l11" > /etc/hostname
+
+echo "[l11] utilisateur de session"
+if ! id -u l11 >/dev/null 2>&1; then
+  useradd --create-home --shell /bin/bash \
+    --groups sudo,audio,video,plugdev,netdev,bluetooth,input l11
+  echo "l11:l11" | chpasswd
+  passwd --expire l11 >/dev/null 2>&1 || true
+fi
+cat > /etc/sudoers.d/10-l11 <<'EOF'
+l11 ALL=(ALL) NOPASSWD: ALL
+EOF
+chmod 0440 /etc/sudoers.d/10-l11
+# LightDM refuse l'autologin d'un utilisateur expiré.
+chage --expiredate "" l11 2>/dev/null || true
+
+echo "[l11] installation de la coquille"
+if [ -x /opt/l11/l11-desktop ]; then
+  chown root:root /opt/l11/chrome-sandbox 2>/dev/null || true
+  chmod 4755 /opt/l11/chrome-sandbox 2>/dev/null || true
+  chmod 0755 /opt/l11/l11-desktop
+  ln -sf /opt/l11/l11-desktop /usr/local/bin/l11-desktop
+  mkdir -p /usr/share/applications
+  cat > /usr/share/applications/l11-desktop.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=L11
+Comment=Bureau L11
+Exec=l11-desktop
+Icon=l11-logo
+Terminal=false
+Categories=System;
+EOF
+else
+  echo "[l11] ATTENTION : /opt/l11 absent — l'ISO démarrera sans coquille." >&2
+fi
+
+echo "[l11] intégration de la session"
+chmod 0755 /usr/local/bin/l11-session
+mkdir -p /etc/skel/.local/share/l11 /etc/skel/.config
+if ! grep -q '^l11$' /etc/group; then groupadd l11 || true; fi
+systemctl enable lightdm.service >/dev/null 2>&1 || true
+# Pas de console parallèle sur tty1 : LightDM possède l'affichage.
+systemctl disable getty@tty1.service >/dev/null 2>&1 || true
+
+echo "[l11] ajustements live"
+# Identifiants live connus, comme sur une ISO d'installation.
+if [ -f /etc/live/config.conf ]; then
+  sed -i 's/^LIVE_USERNAME=.*/LIVE_USERNAME="l11"/' /etc/live/config.conf || true
+fi
+# Nettoyage des documents de paquets pour réduire la taille de l'image.
+rm -rf /usr/share/doc/* >/dev/null 2>&1 || true
+apt-get clean
+rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+echo "[l11] hook terminé"

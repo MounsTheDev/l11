@@ -1,0 +1,32 @@
+{
+  "name": "@l11/desktop-shell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Coquille de bureau L11 : barre des tâches, menu Démarrer, gestionnaire de fenêtres",
+  "author": "L11 contributors",
+  "license": "MIT",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "dist:linux": "npm run build && electron-builder --linux --config electron-builder.yml"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@l11/tokens": "*",
+    "@l11/ui": "*",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1"
+  }
+}

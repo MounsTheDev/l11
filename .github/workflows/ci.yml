@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck & build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Build shell
+        run: npm run build
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-shell-out
+          path: apps/desktop-shell/out
+          retention-days: 7
+
+  package:
+    name: Paquet Debian de la coquille
+    needs: quality
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build .deb et arborescence /opt
+        run: |
+          npm run build
+          npx electron-builder --linux dir deb --config electron-builder.yml
+        working-directory: apps/desktop-shell
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: l11-app-dir
+          path: apps/desktop-shell/release/linux-unpacked
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: l11-deb
+          path: apps/desktop-shell/release/*.deb
+          retention-days: 7
+          if-no-files-found: warn
+
+  iso:
+    name: ISO (Debian 13 Trixie)
+    needs: package
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: l11-app-dir
+          path: os/debian/stage/opt/l11
+
+      - name: Vérifier la coquille
+        run: test -x os/debian/stage/opt/l11/l11-desktop && echo "coquille OK"
+
+      - name: Construire l'ISO dans Debian 13
+        run: |
+          docker run --rm --privileged -v "$PWD:/src" -w /src \
+            -e L11_SKIP_SHELL_BUILD=1 \
+            debian:trixie bash -lc '
+              apt-get update &&
+              apt-get install -y --no-install-recommends live-build debootstrap \
+                xorriso squashfs-tools mtools dosfstools syslinux syslinux-common \
+                isolinux grub-efi-amd64-bin ca-certificates file &&
+              bash os/debian/scripts/build-iso.sh'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: l11-iso
+          path: |
+            os/debian/live-build/*.iso
+            os/debian/live-build/*.sha256
+          retention-days: 7
+          if-no-files-found: error

@@ -1,0 +1,63 @@
+name: Rapport de bug
+description: Quelque chose ne fonctionne pas dans la coquille ou l'image
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Vérifiez d'abord les issues existantes. Pour une faille de
+        sécurité, utilisez SECURITY.md, pas ce formulaire.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Zone concernée
+      options:
+        - Barre des tâches / menu Démarrer
+        - Gestionnaire de fenêtres (déplacement, snap, réduire)
+        - Application L11 (Fichiers, Paramètres, Bloc-notes, Terminal)
+        - Image / installation / session Debian
+        - Build, CI, packaging
+  - type: input
+    id: version
+    attributes:
+      label: Version ou commit
+      placeholder: '0.1.0 / a1b2c3d'
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes de reproduction
+      placeholder: |
+        1. Super pour ouvrir Démarrer
+        2. Lancer Fichiers
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportement attendu
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Comportement observé
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environnement
+      placeholder: |
+        Session : X11 / Wayland
+        GPU / pilote :
+        Écran : 1920x1080 @ 100 %
+        Node : 22.x
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Sortie de `npm run dev` ou `journalctl --user -u l11-session`.
+      render: shell
