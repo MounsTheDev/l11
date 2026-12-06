@@ -40,11 +40,39 @@ export function fitDesktopToViewport(viewWidth: number, viewHeight: number): voi
   if (width === b.width && height === b.height) return;
   if (viewportFixes >= 3) return;
   viewportFixes += 1;
-  if (win.isKiosk()) win.setKiosk(false);
-  if (win.isFullScreen()) win.setFullScreen(false);
   win.setBounds({ x: display.bounds.x, y: display.bounds.y, width, height });
   console.warn(
     `[l11] bureau recadré à ${width}×${height} (surface compositeur ${b.width}×${b.height})`,
+  );
+}
+
+/**
+ * Le bureau doit occuper **exactement** l'écran.
+ *
+ * `setKiosk(true)` et `setFullScreen(true)` sont volontairement évités : sur
+ * XWayland/GNOME ils gonflent la surface au-delà de l'écran (mesuré : fenêtre
+ * 1392×810 pour un écran 1360×768), et le bas du bureau — barre des tâches
+ * comprise — sort de l'écran. On garde une fenêtre sans cadre dimensionnée sur
+ * les bornes de l'affichage, et on la recale si le compositeur la déplace.
+ */
+let boundPins = 0;
+
+export function pinDesktopToScreen(): void {
+  const win = desktopWindow;
+  if (!win || win.isDestroyed() || !KIOSK) return;
+  const display = screen.getDisplayMatching(win.getBounds());
+  const target = display.bounds;
+  const current = win.getBounds();
+  const same =
+    current.x === target.x &&
+    current.y === target.y &&
+    current.width === target.width &&
+    current.height === target.height;
+  if (same || boundPins >= 12) return;
+  boundPins += 1;
+  win.setBounds(target);
+  console.warn(
+    `[l11] bureau recadré sur l'écran ${target.width}×${target.height} (était ${current.width}×${current.height})`,
   );
 }
 
@@ -138,7 +166,7 @@ export function createDesktop(): BrowserWindow {
     movable: false,
     minimizable: false,
     maximizable: false,
-    fullscreenable: KIOSK,
+    fullscreenable: false,
     skipTaskbar: true,
     hasShadow: false,
     title: 'L11',
@@ -150,11 +178,14 @@ export function createDesktop(): BrowserWindow {
   win.setAlwaysOnTop(false);
   desktopWindow = win;
 
+  // Bureau = fenêtre sans cadre aux bornes de l'écran (voir pinDesktopToScreen).
   if (KIOSK) {
-    // Plein écran sans cadre : aucun raccourci système pour en sortir.
-    // Seul le menu Démarrer → Arrêter ferme la session.
-    win.setKiosk(true);
-    win.setFullScreen(true);
+    win.setBounds(b);
+    win.on('resize', () => setImmediate(pinDesktopToScreen));
+    win.on('move', () => setImmediate(pinDesktopToScreen));
+    screen.on('display-metrics-changed', () => setImmediate(pinDesktopToScreen));
+    screen.on('display-added', () => setImmediate(pinDesktopToScreen));
+    screen.on('display-removed', () => setImmediate(pinDesktopToScreen));
   }
 
   // Le bureau ne se ferme que si la session a été arrêtée depuis Démarrer.
@@ -182,7 +213,10 @@ export function createDesktop(): BrowserWindow {
   loadRenderer(win, '/desk');
   win.once('ready-to-show', () => {
     win.showInactive();
-    if (KIOSK) win.setFullScreen(true);
+    if (KIOSK) {
+      win.setBounds(b);
+      win.focus();
+    }
   });
   return win;
 }

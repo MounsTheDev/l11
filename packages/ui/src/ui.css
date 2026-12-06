@@ -293,6 +293,18 @@
 .l11-menu__row {
   position: relative;
 }
+
+/* Sous-menu : collé à la ligne parente, sans calcul de coordonnées. */
+.l11-menu--nested {
+  position: absolute;
+  top: -5px;
+  left: calc(100% + 2px);
+  right: auto;
+}
+.l11-menu--nested.is-left {
+  left: auto;
+  right: calc(100% + 2px);
+}
 .l11-menu__item {
   display: flex;
   align-items: center;

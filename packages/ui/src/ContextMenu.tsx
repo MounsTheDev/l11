@@ -9,42 +9,60 @@ export interface MenuItem {
   shortcut?: string;
   disabled?: boolean;
   checked?: boolean;
-  /** Sous-menu ouvert au survol, collé à la ligne parente. */
+  /** Sous-menu ouvert au survol de la ligne. */
   submenu?: MenuItem[];
   onSelect?: () => void;
   separator?: boolean;
 }
 
 export interface ContextMenuProps {
-  x: number;
-  y: number;
+  x?: number;
+  y?: number;
   items: MenuItem[];
   onClose: () => void;
   /** Libellé accessible du menu. */
   label?: string;
+  /**
+   * Sous-menu : rendu dans la ligne parente, collé au panneau.
+   * `right` = à droite du parent, `left` = bascule à gauche.
+   */
+  nested?: 'right' | 'left';
 }
 
+/** Largeur de référence d'un sous-menu, pour décider de la bascule. */
+const SUBMENU_WIDTH = 214;
+
 /**
- * Menu contextuel de style Windows 11 : panneau acrylique, icônes 16 px,
- * sous-menus ancrés à la ligne survolée, navigation clavier.
+ * Menu contextuel de style Windows 11.
  *
- * Le placement est mesuré : un sous-menu s'ouvre au bord droit du panneau
- * parent, à la hauteur de sa ligne, et bascule à gauche s'il n'y a pas la place.
+ * Les sous-menus ne sont **pas** positionnés par calcul de coordonnées : ils
+ * sont rendus dans la ligne parente (`position: absolute; left: 100%`), donc
+ * toujours collés au panneau et alignés sur leur ligne. On ne décide que du
+ * côté (droite, ou gauche près du bord de l'écran) et du recadrage du panneau
+ * racine.
  */
-export function ContextMenu({ x, y, items, onClose, label = 'Menu contextuel' }: ContextMenuProps) {
+export function ContextMenu({
+  x = 0,
+  y = 0,
+  items,
+  onClose,
+  label = 'Menu contextuel',
+  nested,
+}: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x, y });
-  const [openSub, setOpenSub] = useState<{ index: number; x: number; y: number } | null>(null);
+  const [openSub, setOpenSub] = useState<{ index: number; side: 'right' | 'left' } | null>(null);
 
-  // Le menu ne doit jamais sortir de la fenêtre.
+  // Seul le panneau racine est recadré : les sous-menus suivent leur ligne.
   useLayoutEffect(() => {
+    if (nested) return;
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const maxX = window.innerWidth - rect.width - 4;
     const maxY = window.innerHeight - rect.height - 4;
     setPos({ x: Math.max(4, Math.min(x, maxX)), y: Math.max(4, Math.min(y, maxY)) });
-  }, [x, y]);
+  }, [x, y, nested]);
 
   useEffect(() => {
     const onDown = (event: MouseEvent) => {
@@ -73,28 +91,21 @@ export function ContextMenu({ x, y, items, onClose, label = 'Menu contextuel' }:
     [onClose],
   );
 
-  const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const buttons = Array.from(
-      ref.current?.querySelectorAll<HTMLButtonElement>(':scope .l11-menu__item') ?? [],
-    ).filter((b) => !b.disabled);
-    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      buttons[(index + 1) % buttons.length]?.focus();
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      buttons[(index - 1 + buttons.length) % buttons.length]?.focus();
-    }
-  };
+  const className = [
+    'l11-menu',
+    nested ? 'l11-menu--nested' : '',
+    nested === 'left' ? 'is-left' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div
       ref={ref}
-      className="l11-menu"
+      className={className}
       role="menu"
       aria-label={label}
-      style={{ left: pos.x, top: pos.y }}
-      onKeyDown={onListKeyDown}
+      style={nested ? undefined : { left: pos.x, top: pos.y }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {items.map((item, index) =>
@@ -110,21 +121,15 @@ export function ContextMenu({ x, y, items, onClose, label = 'Menu contextuel' }:
               aria-haspopup={item.submenu ? 'menu' : undefined}
               aria-expanded={item.submenu ? openSub?.index === index : undefined}
               disabled={item.disabled}
-              onMouseEnter={(event) => {
+              onMouseEnter={() => {
                 if (!item.submenu) {
                   setOpenSub(null);
                   return;
                 }
-                // Ancrage mesuré : bord droit du panneau, hauteur de la ligne.
-                const row = event.currentTarget.getBoundingClientRect();
                 const panel = ref.current?.getBoundingClientRect();
-                const preferRight = (panel?.right ?? row.right) + 4;
-                const width = 214;
-                const x2 =
-                  preferRight + width > window.innerWidth - 8
-                    ? Math.max(4, (panel?.left ?? row.left) - width + 2)
-                    : preferRight;
-                setOpenSub({ index, x: x2, y: row.top });
+                const side: 'right' | 'left' =
+                  panel && panel.right + SUBMENU_WIDTH > window.innerWidth - 8 ? 'left' : 'right';
+                setOpenSub({ index, side });
               }}
               onClick={() => run(item)}
             >
@@ -139,13 +144,13 @@ export function ContextMenu({ x, y, items, onClose, label = 'Menu contextuel' }:
               {item.shortcut ? <span className="l11-menu__shortcut">{item.shortcut}</span> : null}
               {item.submenu ? <Icon name="chevronRight" size={12} /> : null}
             </button>
+
             {item.submenu && openSub?.index === index ? (
               <ContextMenu
-                x={openSub.x}
-                y={openSub.y}
                 items={item.submenu}
                 onClose={onClose}
                 label={item.label}
+                nested={openSub.side}
               />
             ) : null}
           </div>

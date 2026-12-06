@@ -105,7 +105,8 @@ export async function startCapture(): Promise<void> {
     width,
     height,
     frame: false,
-    fullscreen: true,
+    // Pas de `fullscreen` : sur XWayland la surface dépasse l'écran et la
+    // sélection ne correspondrait plus aux coordonnées affichées.
     alwaysOnTop: true,
     skipTaskbar: true,
     movable: false,
@@ -123,6 +124,7 @@ export async function startCapture(): Promise<void> {
     },
   });
   overlay = win;
+  win.setBounds({ x, y, width, height });
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setMenuBarVisibility(false);
   win.on('closed', () => {
