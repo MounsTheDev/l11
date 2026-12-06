@@ -58,8 +58,8 @@ npm run typecheck
 npm run test:e2e     # headless : Xvfb + Electron piloté par CDP
 ```
 
-24 vérifications couvrent le bureau, le menu Démarrer, les menus contextuels,
-la sélection et les fenêtres. Détails : [docs/TESTING.md](docs/TESTING.md).
+30 vérifications couvrent le bureau, le menu Démarrer, l'épinglage, les menus
+contextuels, la sélection et les fenêtres. Détails : [docs/TESTING.md](docs/TESTING.md).
 
 ## Arborescence
 

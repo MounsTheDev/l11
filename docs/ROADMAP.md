@@ -23,6 +23,7 @@ seul asset propriétaire.
 - [x] Sélection : clic, Ctrl+clic, rectangle, clavier, Entrée, Maj+F10
 - [x] Menu contextuel du bureau, des icônes et de la barre des tâches
 - [x] Icônes système + ouverture d'une application sur un chemin
+- [x] Épingler / détacher une application (tuile, liste, barre des tâches)
 - [x] Tests bout en bout headless (Xvfb + CDP) et job CI dédié
 
 ## v0.3 — Intégration système

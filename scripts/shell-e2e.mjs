@@ -11,7 +11,7 @@
  * `artifacts/e2e`. Le script sort en code 1 au premier échec.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,7 +19,16 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const APP = join(ROOT, 'apps/desktop-shell');
 const OUT = join(ROOT, 'artifacts/e2e');
 const PORT = Number(process.env.E2E_PORT ?? 9333);
-const DISPLAY_NUM = process.env.E2E_DISPLAY ?? ':99';
+/** Premier numéro de display X libre (99, 100, …). */
+function freeDisplay() {
+  if (process.env.E2E_DISPLAY) return process.env.E2E_DISPLAY;
+  for (let n = 99; n < 120; n += 1) {
+    if (!existsSync(`/tmp/.X${n}-lock`)) return `:${n}`;
+  }
+  throw new Error('aucun display X libre entre :99 et :119');
+}
+
+const DISPLAY_NUM = freeDisplay();
 const SCREEN = process.env.E2E_SCREEN ?? '1600x900x24';
 
 mkdirSync(OUT, { recursive: true });
@@ -202,6 +211,12 @@ class Page {
   }
 }
 
+async function waitMenusClosed(page) {
+  await waitFor(() => page.eval(`document.querySelectorAll('.l11-menu').length === 0`), {
+    label: 'fermeture des menus contextuels',
+  });
+}
+
 async function deskPage() {
   const list = await targets();
   const target = list.find((t) => t.url.includes('#/desk'));
@@ -234,9 +249,22 @@ async function run() {
     console.log(`[e2e] Xvfb ${DISPLAY_NUM} ${SCREEN}`);
   }
 
+  // Un port déjà occupé ferait piloter une autre instance : échec explicite.
+  const busy = await fetch(`http://127.0.0.1:${PORT}/json`)
+    .then(() => true)
+    .catch(() => false);
+  if (busy) {
+    throw new Error(
+      `port ${PORT} déjà utilisé : fermez l'instance de débogage (E2E_PORT=… pour en changer)`,
+    );
+  }
+
   // Profil isolé : les réglages du développeur ne sont ni lus ni modifiés.
   const configHome = join(OUT, 'config');
   const cacheHome = join(OUT, 'cache');
+  // Départ déterministe : aucun réglage hérité d'une exécution précédente.
+  rmSync(configHome, { recursive: true, force: true });
+  rmSync(cacheHome, { recursive: true, force: true });
   mkdirSync(configHome, { recursive: true });
   mkdirSync(cacheHome, { recursive: true });
 
@@ -320,6 +348,102 @@ async function run() {
   await desk.shot('start-all-grid');
   await desk.click('.start__back');
   await sleep(250);
+
+  // --- 3 bis. Épingler / détacher une application -----------------------
+  await desk.rightClick('.start__tile');
+  await waitFor(() => desk.eval(`!!document.querySelector('.l11-menu')`), {
+    label: 'menu d’une tuile',
+  });
+  const tileMenu = await desk.json(
+    `JSON.stringify([...document.querySelectorAll('.l11-menu .l11-menu__label')].map(e => e.textContent))`,
+  );
+  check(
+    'Démarrer : menu d’une tuile',
+    tileMenu.some((label) => label.includes('Détacher du menu Démarrer')),
+    tileMenu.join(' | '),
+  );
+  await desk.eval(`
+    (() => {
+      const item = [...document.querySelectorAll('.l11-menu .l11-menu__item')]
+        .find(b => b.innerText.includes('Détacher'));
+      item?.click();
+    })()
+  `);
+  await waitMenusClosed(desk);
+  await sleep(250);
+  const afterUnpin = await desk.json(`JSON.stringify({
+    tiles: document.querySelectorAll('.start__tile:not(.start__tile--empty)').length,
+    taskbarApps: document.querySelectorAll('.taskbtn:not(.taskbtn--start)').length
+  })`);
+  check(
+    'Démarrer : détache la tuile et la barre',
+    afterUnpin.tiles === 3 && afterUnpin.taskbarApps === 5,
+    `${afterUnpin.tiles} tuiles / ${afterUnpin.taskbarApps} boutons`,
+  );
+  await desk.shot('start-unpinned');
+
+  // ré-épinglage depuis « Toutes les applications »
+  await waitMenusClosed(desk);
+  await desk.click('.start__more');
+  await waitFor(() => desk.eval(`!!document.querySelector('.start__all')`), { label: 'vue All' });
+  await desk.eval(`
+    (() => {
+      const item = [...document.querySelectorAll('.start__allitem')]
+        .find(b => b.innerText.includes('Explorateur'));
+      item?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 480, clientY: 300 }));
+    })()
+  `);
+  await waitFor(() => desk.eval(`!!document.querySelector('.l11-menu')`), {
+    label: 'menu d’une entrée All',
+  });
+  const allMenu = await desk.json(
+    `JSON.stringify([...document.querySelectorAll('.l11-menu .l11-menu__label')].map(e => e.textContent))`,
+  );
+  check(
+    'All : proposition d’épinglage',
+    allMenu.some((label) => label.includes('Épingler au menu Démarrer')),
+    allMenu.join(' | '),
+  );
+  await desk.eval(`
+    (() => {
+      const item = [...document.querySelectorAll('.l11-menu .l11-menu__item')]
+        .find(b => b.innerText.includes('Épingler'));
+      item?.click();
+    })()
+  `);
+  await waitMenusClosed(desk);
+  await sleep(250);
+  const afterPin = await desk.json(`JSON.stringify({
+    taskbarApps: document.querySelectorAll('.taskbtn:not(.taskbtn--start)').length
+  })`);
+  check(
+    'All : ré-épingle l’application',
+    afterPin.taskbarApps === 6,
+    `${afterPin.taskbarApps} boutons sur la barre`,
+  );
+  await desk.click('.start__back');
+  await sleep(350);
+  const tilesBack = await desk.eval(
+    `document.querySelectorAll('.start__tile:not(.start__tile--empty)').length`,
+  );
+  check('Démarrer : tuile revenue en page d’accueil', tilesBack === 4, `${tilesBack} tuiles`);
+  await sleep(150);
+
+  // persistance dans settings.json
+  const settingsFile = join(OUT, 'config', 'l11-desktop', 'settings.json');
+  const persisted = await waitFor(
+    () => {
+      if (!existsSync(settingsFile)) return null;
+      const data = JSON.parse(readFileSync(settingsFile, 'utf8'));
+      return Array.isArray(data.pinnedApps) && data.pinnedApps.length === 4 ? data : null;
+    },
+    { label: 'persistance des épingles' },
+  );
+  check(
+    'Démarrer : épingles enregistrées',
+    persisted.pinnedApps.includes('files'),
+    persisted.pinnedApps.join(', '),
+  );
 
   // --- 4. Recherche + Entrée ---------------------------------------------
   await desk.click('.start__search input');

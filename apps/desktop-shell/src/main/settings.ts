@@ -2,6 +2,10 @@ import { app } from 'electron';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { DesktopIconSize, ShellSettings, ThemeMode } from '../shared/types';
+import { APPS } from './apps';
+
+/** Applications épinglées au menu Démarrer au premier lancement. */
+export const DEFAULT_PINNED = APPS.filter((a) => a.pinned).map((a) => a.id);
 
 export const DEFAULT_SETTINGS: ShellSettings = {
   theme: 'dark',
@@ -10,6 +14,7 @@ export const DEFAULT_SETTINGS: ShellSettings = {
   transparency: true,
   desktopIconSize: 'medium',
   alignIcons: true,
+  pinnedApps: DEFAULT_PINNED,
 };
 
 /** Identifiants de fonds d'écran connus (voir renderer/src/desktop/wallpapers.ts). */
@@ -48,7 +53,22 @@ function sanitize(raw: unknown): ShellSettings {
       ? (input.desktopIconSize as DesktopIconSize)
       : DEFAULT_SETTINGS.desktopIconSize,
     alignIcons: typeof input.alignIcons === 'boolean' ? input.alignIcons : true,
+    pinnedApps: sanitizePinned(input.pinnedApps),
   };
+}
+
+/** N'accepte que des identifiants d'applications connus, uniques, dans l'ordre reçu. */
+function sanitizePinned(value: unknown): string[] {
+  if (!Array.isArray(value)) return DEFAULT_PINNED;
+  const known = new Set(APPS.map((a) => a.id));
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of value.slice(0, 64)) {
+    if (typeof item !== 'string' || !known.has(item) || seen.has(item)) continue;
+    seen.add(item);
+    result.push(item);
+  }
+  return result;
 }
 
 export function getSettings(): ShellSettings {

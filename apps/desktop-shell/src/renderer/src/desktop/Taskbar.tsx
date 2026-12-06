@@ -4,26 +4,35 @@ import type { ShellState } from '@shared/types';
 
 interface TaskbarProps {
   state: ShellState;
+  /** Applications épinglées au menu Démarrer (elles restent sur la barre). */
+  pinnedApps: string[];
   startOpen: boolean;
   quickOpen: boolean;
   onToggleStart: () => void;
   onToggleQuick: () => void;
   onLaunch: (appId: string) => void;
+  onAppMenu: (event: React.MouseEvent, appId: string) => void;
   onContextMenu: (event: React.MouseEvent) => void;
 }
 
 export function Taskbar({
   state,
+  pinnedApps,
   startOpen,
   quickOpen,
   onToggleStart,
   onToggleQuick,
   onLaunch,
+  onAppMenu,
   onContextMenu,
 }: TaskbarProps) {
   // Applications épinglées, puis applications en cours non épinglées.
-  const pinned = state.apps.filter((a) => a.pinned);
-  const extras = state.apps.filter((a) => !a.pinned && state.windows.some((w) => w.appId === a.id));
+  const pinned = pinnedApps
+    .map((id) => state.apps.find((app) => app.id === id))
+    .filter((app): app is ShellState['apps'][number] => Boolean(app));
+  const extras = state.apps.filter(
+    (a) => !pinnedApps.includes(a.id) && state.windows.some((w) => w.appId === a.id),
+  );
   const items = [...pinned, ...extras];
 
   const handleClick = (appId: string) => {
@@ -72,6 +81,7 @@ export function Taskbar({
               active={focused}
               open={open}
               onClick={() => handleClick(app.id)}
+              onContextMenu={(event) => onAppMenu(event, app.id)}
             >
               <AppIcon app={app.id} size={23} />
             </TaskbarButton>
@@ -110,6 +120,7 @@ interface TaskbarButtonProps {
   open?: boolean;
   start?: boolean;
   onClick: () => void;
+  onContextMenu?: (event: React.MouseEvent) => void;
 }
 
 function TaskbarButton({
@@ -119,6 +130,7 @@ function TaskbarButton({
   open = false,
   start = false,
   onClick,
+  onContextMenu,
 }: TaskbarButtonProps) {
   return (
     <button
@@ -128,6 +140,7 @@ function TaskbarButton({
       title={label}
       aria-pressed={active}
       onClick={onClick}
+      onContextMenu={onContextMenu}
     >
       <span className="taskbtn__icon">{children}</span>
       {open ? <span className="taskbtn__dot" aria-hidden="true" /> : null}

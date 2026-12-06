@@ -190,12 +190,20 @@ export function Desktop() {
       {startOpen ? (
         <StartMenu
           apps={state.apps}
+          pinnedApps={settings.pinnedApps}
           username={state.username}
           onClose={() => setStartOpen(false)}
           onLaunch={(id, arg) => {
             void window.l11.apps.launch(id, arg);
             setStartOpen(false);
           }}
+          onTogglePin={(appId, shouldPin) =>
+            update({
+              pinnedApps: shouldPin
+                ? [...settings.pinnedApps.filter((id) => id !== appId), appId]
+                : settings.pinnedApps.filter((id) => id !== appId),
+            })
+          }
         />
       ) : null}
 
@@ -205,6 +213,7 @@ export function Desktop() {
 
       <Taskbar
         state={state}
+        pinnedApps={settings.pinnedApps}
         startOpen={startOpen}
         quickOpen={quickOpen}
         onToggleStart={() => {
@@ -221,6 +230,55 @@ export function Desktop() {
           setStartOpen(false);
           setQuickOpen(false);
           void window.l11.apps.launch(id);
+        }}
+        onAppMenu={(event, appId) => {
+          event.preventDefault();
+          const app = state.apps.find((a) => a.id === appId);
+          const windows = state.windows.filter((w) => w.appId === appId);
+          const isPinnedNow = settings.pinnedApps.includes(appId);
+          setMenu({
+            x: event.clientX,
+            y: event.clientY - 150,
+            label: `Options de ${app?.name ?? 'l’application'}`,
+            items: [
+              {
+                label: app?.name ?? 'Ouvrir',
+                icon: 'folderOpen',
+                onSelect: () => void window.l11.apps.launch(appId),
+              },
+              { separator: true },
+              isPinnedNow
+                ? {
+                    label: 'Détacher du menu Démarrer',
+                    icon: 'pin',
+                    onSelect: () =>
+                      update({
+                        pinnedApps: settings.pinnedApps.filter((id) => id !== appId),
+                      }),
+                  }
+                : {
+                    label: 'Épingler au menu Démarrer',
+                    icon: 'pin',
+                    onSelect: () =>
+                      update({
+                        pinnedApps: [...settings.pinnedApps, appId],
+                      }),
+                  },
+              ...(windows.length > 0
+                ? [
+                    { separator: true },
+                    {
+                      label:
+                        windows.length > 1
+                          ? `Fermer les ${windows.length} fenêtres`
+                          : 'Fermer la fenêtre',
+                      icon: 'close' as const,
+                      onSelect: () => windows.forEach((w) => void window.l11.win.closeWindow(w.id)),
+                    },
+                  ]
+                : []),
+            ],
+          });
         }}
         onContextMenu={(event) => {
           event.preventDefault();

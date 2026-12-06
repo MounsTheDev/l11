@@ -16,7 +16,7 @@ Le script `scripts/shell-e2e.mjs` :
 2. lance Electron avec un **profil isolé** (`XDG_CONFIG_HOME=artifacts/e2e/config`),
    donc ni vos réglages ni votre session ne sont touchés ;
 3. pilote l'interface par **CDP** : souris, clavier, lecture du DOM ;
-4. vérifie 24 comportements et échoue au premier écart (code de sortie 1) ;
+4. vérifie 30 comportements et échoue au premier écart (code de sortie 1) ;
 5. écrit une capture par étape dans `artifacts/e2e/`.
 
 Prérequis :
@@ -42,6 +42,9 @@ Options :
 - menu Démarrer : tuiles épinglées, Recommandé, recherche ;
 - vue « Toutes les applications » : liste complète, regroupement A→Z, bascule grille ;
 - recherche : filtrage, `Entrée` ouvre l'application, fenêtre avec barre de titre ;
+- épinglage : « Détacher / Épingler au menu Démarrer » depuis une tuile et depuis
+  la liste, effet immédiat sur la tuile **et** la barre des tâches, et écriture
+  dans `settings.json` ;
 - clic droit sur le bureau : menu complet (Affichage, Trier par, Actualiser, Nouveau,
   Paramètres d'affichage, Personnaliser) et séparateurs ;
 - sous-menu « Affichage » → « Grandes icônes » applique bien 56 px ;

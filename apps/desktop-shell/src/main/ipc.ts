@@ -62,6 +62,9 @@ export function registerIpc(): void {
       transparency: patch.transparency,
       desktopIconSize: patch.desktopIconSize,
       alignIcons: patch.alignIcons,
+      pinnedApps: Array.isArray(patch.pinnedApps)
+        ? patch.pinnedApps.slice(0, 64).filter((id): id is string => typeof id === 'string')
+        : undefined,
     };
     return applySettings(allowed);
   });
@@ -116,6 +119,13 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.winMinimizeAll, (event) => {
     assertTrusted(event.sender);
     minimizeAllWindows();
+    return true;
+  });
+
+  ipcMain.handle(IPC.winCloseWindow, (event, winId: unknown) => {
+    assertTrusted(event.sender);
+    if (typeof winId !== 'number' || !Number.isInteger(winId)) throw new Error('fenêtre inconnue');
+    closeWindow(winId);
     return true;
   });
 

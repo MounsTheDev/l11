@@ -31,6 +31,7 @@ const bridge: L11Bridge = {
     minimize: () => ipcRenderer.invoke(IPC.winMinimize),
     toggleMaximize: () => ipcRenderer.invoke(IPC.winToggleMaximize),
     close: () => ipcRenderer.invoke(IPC.winClose),
+    closeWindow: (windowId: number) => ipcRenderer.invoke(IPC.winCloseWindow, windowId),
     snap: (edge: SnapEdge) => ipcRenderer.invoke(IPC.winSnap, edge),
     activate: (windowId: number) => ipcRenderer.invoke(IPC.winActivate, windowId),
     toggle: (windowId: number) => ipcRenderer.invoke(IPC.winToggle, windowId),

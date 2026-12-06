@@ -9,6 +9,7 @@ export const IPC = {
   winMinimize: 'l11:win:minimize',
   winToggleMaximize: 'l11:win:toggle-maximize',
   winClose: 'l11:win:close',
+  winCloseWindow: 'l11:win:close-window',
   winSnap: 'l11:win:snap',
   winActivate: 'l11:win:activate',
   winToggle: 'l11:win:toggle',

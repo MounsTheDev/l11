@@ -18,6 +18,8 @@ export interface L11Bridge {
     minimize(): Promise<boolean>;
     toggleMaximize(): Promise<boolean>;
     close(): Promise<boolean>;
+    /** Ferme une fenêtre applicative par identifiant (barre des tâches). */
+    closeWindow(windowId: number): Promise<boolean>;
     snap(edge: SnapEdge): Promise<boolean>;
     activate(windowId: number): Promise<boolean>;
     toggle(windowId: number): Promise<boolean>;

@@ -19,6 +19,8 @@ export interface ShellSettings {
   desktopIconSize: DesktopIconSize;
   /** Aligner les icônes du bureau sur la grille. */
   alignIcons: boolean;
+  /** Identifiants épinglés au menu Démarrer, dans l'ordre d'affichage. */
+  pinnedApps: string[];
 }
 
 export type AppIcon = 'folder' | 'settings' | 'notepad' | 'terminal';

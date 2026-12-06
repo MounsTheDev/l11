@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppIcon, Icon } from '@l11/ui';
+import { AppIcon, ContextMenu, Icon, type MenuItem } from '@l11/ui';
 import type { AppDefinition } from '@shared/types';
 
 interface StartMenuProps {
   apps: AppDefinition[];
+  /** Identifiants épinglés, dans l'ordre d'affichage. */
+  pinnedApps: string[];
   username: string;
   onLaunch: (appId: string, arg?: string) => void;
+  /** Épingle ou détache une application du menu Démarrer. */
+  onTogglePin: (appId: string, pinned: boolean) => void;
   onClose: () => void;
 }
 
@@ -79,13 +83,23 @@ const RECOMMENDED = [
 
 type View = 'home' | 'all';
 
-export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps) {
+export function StartMenu({
+  apps,
+  pinnedApps,
+  username,
+  onLaunch,
+  onTogglePin,
+  onClose,
+}: StartMenuProps) {
   const [query, setQuery] = useState('');
   const [view, setView] = useState<View>('home');
   const [allLayout, setAllLayout] = useState<'list' | 'grid'>('list');
   const [powerOpen, setPowerOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [optionsMenu, setOptionsMenu] = useState<{ x: number; y: number; entry: Entry } | null>(
+    null,
+  );
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -148,7 +162,26 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
     }
   };
 
-  const pinned = apps.filter((a) => a.pinned);
+  const pinned = pinnedApps
+    .map((id) => apps.find((app) => app.id === id))
+    .filter((app): app is AppDefinition => Boolean(app));
+  const isPinned = (appId: string) => pinnedApps.includes(appId);
+
+  const optionsItems = (entry: Entry): MenuItem[] => [
+    { label: 'Ouvrir', icon: 'folderOpen', onSelect: () => open(entry) },
+    { separator: true },
+    isPinned(entry.app)
+      ? {
+          label: 'Détacher du menu Démarrer',
+          icon: 'pin',
+          onSelect: () => onTogglePin(entry.app, false),
+        }
+      : {
+          label: 'Épingler au menu Démarrer',
+          icon: 'pin',
+          onSelect: () => onTogglePin(entry.app, true),
+        },
+  ];
 
   return (
     <section className="start" role="dialog" aria-label="Menu Démarrer">
@@ -232,6 +265,19 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
                     type="button"
                     className="start__tile"
                     onClick={() => onLaunch(app.id)}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      setOptionsMenu({
+                        x: event.clientX,
+                        y: event.clientY,
+                        entry: {
+                          key: app.id,
+                          label: app.name,
+                          app: app.id,
+                          subtitle: 'Application',
+                        },
+                      });
+                    }}
                     title={app.name}
                   >
                     <AppIcon app={app.id} size={32} />
@@ -319,6 +365,10 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
                         type="button"
                         className="start__allitem"
                         onClick={() => open(entry)}
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          setOptionsMenu({ x: event.clientX, y: event.clientY, entry });
+                        }}
                         title={entry.label}
                       >
                         {entry.folder ? (
@@ -336,6 +386,16 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
           </div>
         )}
       </div>
+
+      {optionsMenu ? (
+        <ContextMenu
+          x={optionsMenu.x}
+          y={optionsMenu.y}
+          items={optionsItems(optionsMenu.entry)}
+          label={`Options de ${optionsMenu.entry.label}`}
+          onClose={() => setOptionsMenu(null)}
+        />
+      ) : null}
 
       <footer className="start__footer">
         <div className="start__footer-wrap">
