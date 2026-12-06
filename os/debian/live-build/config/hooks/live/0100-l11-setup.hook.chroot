@@ -41,7 +41,9 @@ if [ -x /opt/l11/l11-desktop ]; then
   chmod 0755 /opt/l11/l11-desktop
   ln -sf /opt/l11/l11-desktop /usr/local/bin/l11-desktop
   mkdir -p /usr/share/applications
-  cat > /usr/share/applications/l11-desktop.desktop <<'EOF'
+  # Le nom du fichier correspond à desktopName / app_id (WM_CLASS) : sans cela,
+  # le bureau ne relie pas la fenêtre à son entrée de lanceur.
+  cat > /usr/share/applications/org.l11.desktop.desktop <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=L11
@@ -50,6 +52,8 @@ Exec=l11-desktop
 Icon=l11-logo
 Terminal=false
 Categories=System;
+StartupWMClass=org.l11.desktop
+X-GNOME-UsesNotifications=true
 EOF
 else
   echo "[l11] ATTENTION : /opt/l11 absent — l'ISO démarrera sans coquille." >&2

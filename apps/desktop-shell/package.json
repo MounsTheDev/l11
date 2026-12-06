@@ -1,9 +1,12 @@
 {
-  "name": "@l11/desktop-shell",
+  "name": "l11-desktop",
   "version": "0.1.0",
   "private": true,
   "description": "Coquille de bureau L11 : barre des tâches, menu Démarrer, gestionnaire de fenêtres",
-  "author": "L11 contributors",
+  "author": {
+    "name": "L11 contributors",
+    "email": "maintainers@l11.invalid"
+  },
   "license": "MIT",
   "main": "./out/main/index.js",
   "scripts": {
@@ -28,5 +31,14 @@
     "react-dom": "^19.3.1",
     "typescript": "^5.9.3",
     "vite": "^8.4.1"
-  }
+  },
+  "homepage": "https://github.com/MounsTheDev/l11",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MounsTheDev/l11.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MounsTheDev/l11/issues"
+  },
+  "desktopName": "org.l11.desktop"
 }

@@ -13,9 +13,9 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @l11/desktop-shell",
-    "build": "npm run build -w @l11/desktop-shell",
-    "dist:linux": "npm run dist:linux -w @l11/desktop-shell",
+    "dev": "npm run dev -w l11-desktop",
+    "build": "npm run build -w l11-desktop",
+    "dist:linux": "npm run dist:linux -w l11-desktop",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

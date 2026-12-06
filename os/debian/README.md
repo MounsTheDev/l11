@@ -22,7 +22,7 @@ stage/opt/l11                     coquille pré-construite (non versionnée)
 
 ## Enchaînement
 
-1. `npm run dist:linux -w @l11/desktop-shell` → `release/linux-unpacked`.
+1. `npm run dist:linux -w l11-desktop` → `release/linux-unpacked`.
 2. `build-iso.sh` copie cette arborescence dans `stage/opt/l11`, puis dans
    `config/includes.chroot/opt/l11`.
 3. `lb config` + `lb build` produisent une ISO hybride BIOS/UEFI.

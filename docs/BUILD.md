@@ -38,7 +38,7 @@ Variables utiles :
 ## 2. Paquet Debian de la coquille
 
 ```bash
-npm run dist:linux -w @l11/desktop-shell
+npm run dist:linux -w l11-desktop
 # -> apps/desktop-shell/release/l11-desktop_0.1.0_amd64.deb
 # -> apps/desktop-shell/release/linux-unpacked/ (arborescence /opt/l11)
 ```
@@ -50,7 +50,7 @@ npm run dist:linux -w @l11/desktop-shell
 
 ```bash
 # 1) coquille
-npm run dist:linux -w @l11/desktop-shell
+npm run dist:linux -w l11-desktop
 
 # 2) image (root requis)
 sudo bash os/debian/scripts/build-iso.sh

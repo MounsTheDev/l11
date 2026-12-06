@@ -7,13 +7,13 @@ node_modules/
 dist/
 out/
 release/
-build/
+/build/
 *.tsbuildinfo
 
 # Build ISO / image disque
 os/debian/live-build/output/
 os/debian/live-build/cache/
-os/debian/live-build/.build/
+os/debian/live-build/./build/
 os/debian/live-build/build.log
 os/debian/live-build/config/binary/
 os/debian/live-build/config/bootstrap/
@@ -21,7 +21,7 @@ os/debian/live-build/config/chroot/
 os/debian/live-build/config/common/
 os/debian/live-build/config/source/
 os/debian/stage/
-os/build/
+os//build/
 *.iso
 *.img
 *.squashfs

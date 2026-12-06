@@ -10,6 +10,9 @@ files:
 asar: true
 linux:
   executableName: l11-desktop
+  syncDesktopName: true
+  icon: icon.png
+  artifactName: l11-desktop_${version}_${arch}.${ext}
   target:
     - deb
     - AppImage
@@ -21,18 +24,19 @@ linux:
     entry:
       Name: L11 Desktop
       Comment: Coquille de bureau L11
-      Exec: l11-desktop
       Terminal: false
       Type: Application
       Categories: System;DesktopSettings;
 deb:
+  afterInstall: build/after-install.sh
+  afterRemove: build/after-remove.sh
   depends:
-    - libgtk-3-0
+    - libgtk-3-0t64
     - libnotify4
     - libnss3
     - libxss1
     - libxtst6
     - xdg-utils
-    - libatspi2.0-0
+    - libatspi2.0-0t64
     - libuuid1
     - libsecret-1-0
