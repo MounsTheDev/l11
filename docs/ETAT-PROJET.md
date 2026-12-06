@@ -178,7 +178,12 @@ suite `npm run test:e2e`. « Vérifié » = mesuré, pas seulement compilé.
 ### 4.5 Kiosque et sortie
 
 - `KIOSK` actif sauf si `ELECTRON_RENDERER_URL` (mode dev) ou
-  `L11_NO_KIOSK=1`. `setKiosk(true)` + `setFullScreen(true)`.
+  `L11_NO_KIOSK=1`.
+- **Pas de `setKiosk`/`setFullScreen`** : mesuré dans un X virtuel
+  1360×768, ces appels donnaient une fenêtre **1392×810** (32 px de trop en
+  largeur, 42 en hauteur) et le bas du bureau sortait de l'écran. Le bureau est
+  une fenêtre sans cadre aux bornes exactes de l'affichage, recalée sur
+  `resize`/`move` et changement d'écran (`pinDesktopToScreen`, 12 essais max).
 - Fermeture du bureau bloquée (`win.on('close')` → `preventDefault` sauf arrêt
   autorisé). `Alt+F4` sur le bureau ne ferme pas. `window-all-closed` recrée le
   bureau au lieu de quitter.
@@ -186,12 +191,12 @@ suite `npm run test:e2e`. « Vérifié » = mesuré, pas seulement compilé.
   `alertdialog` « Quitter L11 ? » (Annuler / Quitter) → IPC `shell:quit` →
   `allowQuit(); app.quit()`.
 - Raccourci de secours `Ctrl+Alt+Q` → même dialogue.
-- **Géométrie corrigée** : sous XWayland/GNOME la fenêtre recevait 1380×788
-  pour un écran 1360×768 (barre des tâches 20 px sous l'écran). Le renderer
-  envoie `screen.width/height` (`shell:report-viewport`) et le main recadre.
-  **Mesuré après correction : 1360×768, barre visible (bas = 768).**
+- **Géométrie** : deux causes distinctes, toutes deux corrigées.
+  1. fenêtre gonflée par le plein écran (voir ci-dessus) ;
+  2. surface annoncée plus grande que l'écran par le compositeur : le renderer
+     signale `screen.width/height` (`shell:report-viewport`) et le main recadre.
 
-### 4.6 Capture de retour (F2) — ⚠️ NON VÉRIFIÉ
+### 4.6 Capture de retour (F2) — ✅ vérifié le 6/12
 
 - `F2` (ou menu contextuel → Signaler un problème) → capture d'écran.
 - Superposition plein écran : glisser pour sélectionner, textarea commentaire,
@@ -199,14 +204,13 @@ suite `npm run test:e2e`. « Vérifié » = mesuré, pas seulement compilé.
 - Enregistrement dans **`~/Images/L11-feedback/`** : `<date>.png` (zone
   recadrée via `nativeImage.crop`) + `<date>.json` (commentaire, région, écran,
   réglages, versions Electron/Chrome, mode kiosque, sources).
-- **État réel** : lors du dernier essai manuel, la superposition ne s'est pas
-  ouverte (`desktopCapturer` sous Wayland peut bloquer/attendre le portail).
-  Correction appliquée **à l'aveugle** ensuite, jamais testée :
-  - fenêtre ouverte **avant** la capture, avec boucle d'attente côté renderer ;
-  - `Promise.race` de 2,5 s sur `desktopCapturer`, repli sur
-    `desktopWindow.capturePage()` ;
-  - variable `L11_NO_SCREEN_CAPTURE=1` pour forcer le repli.
-    → **à vérifier en premier à la reprise.**
+- **Vérifié** : un retour réel a été produit le 6/12 à 11:43
+  (`~/Images/L11-feedback/20261206-114334.{png,json}`), source
+  « fenêtre du bureau (repli) » — `desktopCapturer` est refusé sous Wayland sans
+  portail, le repli `desktopWindow.capturePage()` fait le travail.
+- Robustesse : fenêtre ouverte **avant** la capture (attente côté renderer),
+  `Promise.race` de 2,5 s sur `desktopCapturer`, `L11_NO_SCREEN_CAPTURE=1` pour
+  forcer le repli.
 
 ### 4.7 Intégration hôte
 
@@ -235,14 +239,15 @@ suite `npm run test:e2e`. « Vérifié » = mesuré, pas seulement compilé.
 
 ## 5. Ce qui est fait mais **pas** vérifié
 
-| Sujet                                                 | État                                                               |
-| ----------------------------------------------------- | ------------------------------------------------------------------ |
-| Capture F2 (overlay, recadrage, JSON)                 | codée, jamais vue fonctionner                                      |
-| Ancrage des sous-menus (fix mesuré en cours de route) | correction appliquée, non re-testée                                |
-| Liste verticale « Toutes les applications »           | CSS modifié, non re-mesuré                                         |
-| Dialogue d'arrêt dans le **build packagé**            | reconstruit après coup, non relancé                                |
-| `Ctrl+Alt+Q`                                          | codé, non vérifié                                                  |
-| Suite e2e après les derniers changements              | **non relancée** (tests interrompus à la demande de l'utilisateur) |
+| Sujet                                       | État                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------ |
+| Capture F2 (overlay, recadrage, JSON)       | ✅ retour réel enregistré le 6/12                                  |
+| Ancrage des sous-menus                      | ✅ mesuré : écart 3 px du panneau, aligné sur la ligne             |
+| Bureau à la taille exacte de l'écran        | ✅ mesuré en X virtuel (plus de 1392×810)                          |
+| Liste verticale « Toutes les applications » | CSS modifié, non re-mesuré                                         |
+| Dialogue d'arrêt dans le **build packagé**  | reconstruit, non relancé                                           |
+| `Ctrl+Alt+Q`                                | codé, non vérifié                                                  |
+| Suite e2e après les derniers changements    | **non relancée** (tests interrompus à la demande de l'utilisateur) |
 
 ---
 
@@ -360,18 +365,19 @@ Variables d'environnement utiles :
 
 ## 9. Bugs rencontrés et corrigés (à connaître)
 
-| Symptôme                                               | Cause                                                            | Correction                                                                      |
-| ------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Barre des tâches invisible                             | fenêtre 1380×788 sur écran 1360×768 (XWayland)                   | `shell:report-viewport` + `fitDesktopToViewport()` (recadrage, max 3 essais)    |
-| Icônes absentes au lancement par le menu               | `release/linux-unpacked` périmé (l'asar précédait le code)       | le lanceur compare `app.asar` et `out/main/index.js` ; reconstruire après modif |
-| Sous-menu « Affichage » très loin du menu              | position fixe `x+214`, `y = index*30` (comptait les séparateurs) | ancrage mesuré sur la ligne survolée + bascule gauche                           |
-| `--remote-debugging-port 9333` ignoré (port aléatoire) | le shim `electron` réordonne les arguments                       | utiliser `--remote-debugging-port=9333` (avec `=`)                              |
-| e2e « démarrage du bureau » expiré sous Xvfb           | `XAUTHORITY` de la session réelle + socket X absent              | `XAUTHORITY=''`, attente du socket, display libre                               |
-| e2e instable (tuiles 3 au lieu de 4)                   | profil `artifacts/e2e/config` réutilisé                          | profil supprimé à chaque run                                                    |
-| e2e pilotait une autre instance                        | port CDP déjà occupé                                             | échec explicite si le port répond                                               |
-| Application épinglée qui revient                       | `allowed` IPC avec `pinnedApps: undefined` écrasait la valeur    | validation explicite dans `settings.sanitizePinned`                             |
-| Écran figé possible                                    | renderer du bureau qui meurt                                     | `render-process-gone` → rechargement                                            |
-| Boutons `.l11-btn` sans style dans le bureau           | `ui.css` importé seulement par `Button.tsx`                      | import dans `packages/ui/src/index.ts`                                          |
+| Symptôme                                               | Cause                                                              | Correction                                                                      |
+| ------------------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Barre des tâches invisible                             | fenêtre 1380×788 sur écran 1360×768 (XWayland)                     | `shell:report-viewport` + `fitDesktopToViewport()` (recadrage, max 3 essais)    |
+| Icônes absentes au lancement par le menu               | `release/linux-unpacked` périmé (l'asar précédait le code)         | le lanceur compare `app.asar` et `out/main/index.js` ; reconstruire après modif |
+| Sous-menu très loin du menu                            | position calculée en JS (x + 214, y = index × 30)                  | positionnement CSS dans la ligne (`left:100%`), bascule `is-left` près du bord  |
+| Bureau plus grand que l'écran (contenu coupé)          | `setKiosk` + `setFullScreen` → surface 1392×810 sur écran 1360×768 | fenêtre sans cadre aux bornes de l'écran + `pinDesktopToScreen`                 |
+| `--remote-debugging-port 9333` ignoré (port aléatoire) | le shim `electron` réordonne les arguments                         | utiliser `--remote-debugging-port=9333` (avec `=`)                              |
+| e2e « démarrage du bureau » expiré sous Xvfb           | `XAUTHORITY` de la session réelle + socket X absent                | `XAUTHORITY=''`, attente du socket, display libre                               |
+| e2e instable (tuiles 3 au lieu de 4)                   | profil `artifacts/e2e/config` réutilisé                            | profil supprimé à chaque run                                                    |
+| e2e pilotait une autre instance                        | port CDP déjà occupé                                               | échec explicite si le port répond                                               |
+| Application épinglée qui revient                       | `allowed` IPC avec `pinnedApps: undefined` écrasait la valeur      | validation explicite dans `settings.sanitizePinned`                             |
+| Écran figé possible                                    | renderer du bureau qui meurt                                       | `render-process-gone` → rechargement                                            |
+| Boutons `.l11-btn` sans style dans le bureau           | `ui.css` importé seulement par `Button.tsx`                        | import dans `packages/ui/src/index.ts`                                          |
 
 ---
 
@@ -397,6 +403,13 @@ Variables d'environnement utiles :
    `node node_modules/electron/install.js`.
 8. Sous Wayland, `desktopCapturer` dépend du portail PipeWire (peut attendre ou
    renvoyer vide) : d'où le délai max et le repli.
+9. **Ne jamais lancer de fenêtre Electron de test sur l'écran de
+   l'utilisateur** : une sonde de mesure a laissé des fenêtres plein écran et
+   l'utilisateur a dû redémarrer sa machine. Les mesures se font dans un Xvfb
+   dédié (`DISPLAY=:9x`), et on nettoie ensuite.
+10. Le shell de l'agent n'a pas accès à la session graphique de l'utilisateur
+    (pas de `DISPLAY`, pas de `gnome-shell` visible) : impossible d'inspecter
+    son bureau ; passer par les fichiers et les retours F2.
 
 ---
 
