@@ -1,5 +1,10 @@
 # L11 — un bureau Linux qui parle Windows 11
 
+[![CI](https://github.com/MounsTheDev/l11/actions/workflows/ci.yml/badge.svg)](https://github.com/MounsTheDev/l11/actions/workflows/ci.yml)
+[![Licence : MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![Debian 13](https://img.shields.io/badge/base-Debian%2013%20Trixie-A81D33.svg)](https://www.debian.org/)
+[![Electron](https://img.shields.io/badge/shell-Electron%2045-47848F.svg)](https://www.electronjs.org/)
+
 Distribution Linux basée sur **Debian 13 « Trixie »** dont l'environnement de
 bureau est une **coquille Electron** reproduisant l'ergonomie et l'esthétique de
 Windows 11 : barre des tâches centrée, menu Démarrer en acrylique, fenêtres à
@@ -22,7 +27,7 @@ coins arrondis avec effet Mica, snap layouts, centre de notifications.
 ## Démarrage rapide (mode développement)
 
 ```bash
-git clone <url-du-depot> l11 && cd l11
+git clone https://github.com/MounsTheDev/l11 && cd l11
 npm install
 npm run dev          # lance la coquille sur votre machine, sans toucher au système
 ```

@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      build_iso:
+        description: Construire aussi l'ISO (30–45 min)
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -78,7 +84,8 @@ jobs:
     name: ISO (Debian 13 Trixie)
     needs: package
     runs-on: ubuntu-24.04
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # L'ISO est lourde : déclenchement manuel uniquement (onglet Actions).
+    if: github.event_name == 'workflow_dispatch' && inputs.build_iso
     steps:
       - uses: actions/checkout@v4
 
