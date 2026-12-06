@@ -40,7 +40,7 @@ jobs:
         run: npm run build
 
       - name: Upload build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-shell-out
           path: apps/desktop-shell/out
@@ -77,7 +77,7 @@ jobs:
 
       - name: Captures
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-screenshots
           path: artifacts/e2e/*.png
@@ -105,13 +105,13 @@ jobs:
           npx electron-builder --linux dir deb --publish never --config electron-builder.yml
         working-directory: apps/desktop-shell
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: l11-app-dir
           path: apps/desktop-shell/release/linux-unpacked
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: l11-deb
           path: apps/desktop-shell/release/*.deb
@@ -150,7 +150,7 @@ jobs:
                 isolinux grub-efi-amd64-bin ca-certificates file &&
               bash os/debian/scripts/build-iso.sh'
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: l11-iso
           path: |
