@@ -55,7 +55,16 @@ export interface FsEntry {
   mtime: number;
 }
 
-export type SnapEdge = 'left' | 'right' | 'maximize' | 'top' | 'top-left' | 'top-right';
+export type SnapEdge =
+  | 'left'
+  | 'right'
+  | 'top'
+  | 'bottom'
+  | 'maximize'
+  | 'top-left'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-right';
 
 /** Événements poussés du processus principal vers tous les renderers. */
 export type ShellEvent =

@@ -24,7 +24,7 @@ export function NotepadApp() {
   return (
     <div className="notepad">
       <div className="notepad__toolbar">
-        <Button variant="subtle" icon="plus" onClick={() => setText('')}>
+        <Button variant="subtle" icon="add" onClick={() => setText('')}>
           Nouveau
         </Button>
         <span className="notepad__hint">

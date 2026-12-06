@@ -35,7 +35,7 @@ chmod 0440 /etc/sudoers.d/10-l11
 chage --expiredate "" l11 2>/dev/null || true
 
 echo "[l11] installation de la coquille"
-if [ -x /opt/l11/l11-desktop ]; then
+if [ -f /opt/l11/l11-desktop ]; then
   chown root:root /opt/l11/chrome-sandbox 2>/dev/null || true
   chmod 4755 /opt/l11/chrome-sandbox 2>/dev/null || true
   chmod 0755 /opt/l11/l11-desktop

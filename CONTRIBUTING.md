@@ -39,7 +39,10 @@ tester la coquille. Pour construire l'ISO : Debian/Ubuntu + `live-build`,
    `prefers-contrast: more`.
 4. **Tokens** : les couleurs passent par des variables CSS définies dans
    `packages/tokens` (clair/sombre, accent dynamique).
-5. **Pas de régression de perf** : la coquille doit rester sous ~4 % CPU au
+5. **Icônes** : jamais de PNG importé à la main. Ajoutez la référence dans
+   `scripts/sync-fluent-icons.mjs` puis `npm run icons` ; les SVG générés sont
+   committés avec le manifeste.
+6. **Pas de régression de perf** : la coquille doit rester sous ~4 % CPU au
    repos et sous 250 Mo de RSS au démarrage.
 
 ## 4. Commits

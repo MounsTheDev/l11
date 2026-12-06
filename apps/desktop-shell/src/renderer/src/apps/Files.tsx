@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Icon } from '@l11/ui';
+import { Icon, type IconName } from '@l11/ui';
 import type { FsEntry } from '@shared/types';
 
 interface HistoryEntry {
@@ -7,12 +7,40 @@ interface HistoryEntry {
   entries: FsEntry[];
 }
 
-const PLACES = [
-  { key: 'home', label: 'Accueil', icon: 'folder' as const },
-  { key: 'Documents', label: 'Documents', icon: 'notepad' as const },
-  { key: 'Images', label: 'Images', icon: 'palette' as const },
-  { key: 'Téléchargements', label: 'Téléchargements', icon: 'download' as const },
+const PLACES: { key: string; label: string; icon: IconName }[] = [
+  { key: 'home', label: 'Accueil', icon: 'home' },
+  { key: 'Bureau', label: 'Bureau', icon: 'desktop' },
+  { key: 'Documents', label: 'Documents', icon: 'document' },
+  { key: 'Images', label: 'Images', icon: 'image' },
+  { key: 'Téléchargements', label: 'Téléchargements', icon: 'download' },
+  { key: 'Musique', label: 'Musique', icon: 'music' },
+  { key: 'Vidéos', label: 'Vidéos', icon: 'video' },
 ];
+
+const SYSTEM_PLACES: { path: string; label: string; icon: IconName }[] = [
+  { path: '/etc', label: 'etc', icon: 'settings' },
+  { path: '/usr/share', label: 'usr/share', icon: 'folder' },
+  { path: '/tmp', label: 'tmp', icon: 'folder' },
+];
+
+/** Icône d'un fichier selon son extension — variantes couleur quand elles existent. */
+function iconFor(entry: FsEntry): IconName {
+  if (entry.isDir) return 'appFiles';
+  const ext = entry.name.split('.').pop()?.toLowerCase() ?? '';
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif'].includes(ext)) {
+    return 'colorImage';
+  }
+  if (['mp4', 'mkv', 'webm', 'avi', 'mov', 'm4v'].includes(ext)) return 'colorVideo';
+  if (['mp3', 'flac', 'ogg', 'wav', 'm4a', 'opus'].includes(ext)) return 'music';
+  if (
+    ['ts', 'tsx', 'js', 'jsx', 'py', 'sh', 'c', 'cpp', 'rs', 'go', 'json', 'yml', 'yaml'].includes(
+      ext,
+    )
+  ) {
+    return 'code';
+  }
+  return 'colorDocument';
+}
 
 export function FilesApp() {
   const [home, setHome] = useState('');
@@ -94,15 +122,20 @@ export function FilesApp() {
             </button>
           );
         })}
+
         <p className="files__sidebar-title">Système</p>
-        <button type="button" className="files__place" onClick={() => void load('/etc')}>
-          <Icon name="folder" size={16} />
-          <span>etc</span>
-        </button>
-        <button type="button" className="files__place" onClick={() => void load('/usr/share')}>
-          <Icon name="folder" size={16} />
-          <span>usr/share</span>
-        </button>
+        {SYSTEM_PLACES.map((place) => (
+          <button
+            key={place.path}
+            type="button"
+            className={`files__place ${path === place.path ? 'is-active' : ''}`}
+            onClick={() => void load(place.path)}
+            title={place.path}
+          >
+            <Icon name={place.icon} size={16} />
+            <span>{place.label}</span>
+          </button>
+        ))}
       </nav>
 
       <div className="files__main">
@@ -123,11 +156,11 @@ export function FilesApp() {
             onClick={goUp}
             disabled={!path || path === home}
           >
-            <Icon name="chevronDown" size={16} style={{ transform: 'rotate(90deg)' }} />
+            <Icon name="up" size={16} />
           </button>
 
           <div className="files__breadcrumb" title={path}>
-            <Icon name="folder" size={14} />
+            <Icon name="folder" size={15} />
             <span>~</span>
             {crumbs.map((c, i) => (
               <span key={`${c}-${i}`} className="files__crumb">
@@ -147,6 +180,13 @@ export function FilesApp() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
+
+          <button type="button" className="iconbtn" aria-label="Nouveau dossier" disabled>
+            <Icon name="add" size={16} />
+          </button>
+          <button type="button" className="iconbtn" aria-label="Supprimer" disabled>
+            <Icon name="trash" size={16} />
+          </button>
         </div>
 
         <div className="files__content">
@@ -173,8 +213,8 @@ export function FilesApp() {
                 }}
                 title={entry.path}
               >
-                <span className={`files__item-icon ${entry.isDir ? 'is-dir' : ''}`}>
-                  <Icon name={entry.isDir ? 'folder' : 'notepad'} size={32} strokeWidth={1.2} />
+                <span className="files__item-icon">
+                  <Icon name={iconFor(entry)} size={38} />
                 </span>
                 <span className="files__item-name">{entry.name}</span>
                 <span className="files__item-meta">

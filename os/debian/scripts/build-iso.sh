@@ -38,7 +38,15 @@ else
   log "npm indisponible : utilisation de $STAGE/opt/l11 s'il existe"
 fi
 
-if [ ! -x "$STAGE/opt/l11/l11-desktop" ] && [ ! -x "$STAGE/opt/l11/L11" ]; then
+# Les artefacts téléchargés depuis la CI (zip) perdent le bit exécutable.
+if [ -d "$STAGE/opt/l11" ]; then
+  chmod -R a+rX "$STAGE/opt/l11"
+  for bin in l11-desktop chrome-sandbox chrome_crashpad_handler; do
+    [ -f "$STAGE/opt/l11/$bin" ] && chmod 0755 "$STAGE/opt/l11/$bin"
+  done
+fi
+
+if [ ! -x "$STAGE/opt/l11/l11-desktop" ]; then
   if [ "${L11_ALLOW_MISSING_SHELL:-0}" = "1" ]; then
     log "ATTENTION : coquille absente, ISO produite sans bureau (mode test)"
   else
@@ -54,6 +62,10 @@ rm -rf "$INCLUDES/opt/l11"
 if [ -d "$STAGE/opt/l11" ]; then
   mkdir -p "$INCLUDES/opt"
   cp -a "$STAGE/opt/l11" "$INCLUDES/opt/l11"
+  chmod -R a+rX "$INCLUDES/opt/l11"
+  for bin in l11-desktop chrome-sandbox chrome_crashpad_handler; do
+    [ -f "$INCLUDES/opt/l11/$bin" ] && chmod 0755 "$INCLUDES/opt/l11/$bin"
+  done
   log "coquille copiée dans l'overlay ($(du -sh "$INCLUDES/opt/l11" | cut -f1))"
 fi
 

@@ -95,7 +95,11 @@ jobs:
           path: os/debian/stage/opt/l11
 
       - name: Vérifier la coquille
-        run: test -x os/debian/stage/opt/l11/l11-desktop && echo "coquille OK"
+        run: |
+          ls -l os/debian/stage/opt/l11 | head -5
+          test -f os/debian/stage/opt/l11/l11-desktop
+          chmod +x os/debian/stage/opt/l11/l11-desktop
+          echo "coquille OK"
 
       - name: Construire l'ISO dans Debian 13
         run: |

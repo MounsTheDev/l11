@@ -16,8 +16,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "dist:linux": "npm run build && electron-builder --linux --config electron-builder.yml"
   },
-  "dependencies": {},
   "devDependencies": {
+    "@fluentui/svg-icons": "^1.1.347",
     "@l11/tokens": "*",
     "@l11/ui": "*",
     "@types/node": "^22.15.0",

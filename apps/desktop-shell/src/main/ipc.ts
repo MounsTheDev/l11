@@ -17,7 +17,17 @@ import {
 } from './window-manager';
 import { BrowserWindow } from 'electron';
 
-const SNAP_EDGES = new Set<SnapEdge>(['left', 'right', 'maximize', 'top', 'top-left', 'top-right']);
+const SNAP_EDGES = new Set<SnapEdge>([
+  'left',
+  'right',
+  'top',
+  'bottom',
+  'maximize',
+  'top-left',
+  'top-right',
+  'bottom-left',
+  'bottom-right',
+]);
 
 function assertTrusted(sender: WebContents): void {
   if (!isTrustedWebContents(sender)) {

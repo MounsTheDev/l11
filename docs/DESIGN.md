@@ -60,6 +60,20 @@ Accent par défaut `#0078d4`. La rampe (dark1..3, light1..3) est calculée par
 Pile : `Segoe UI Variable Text, Segoe UI, Inter, Noto Sans, system-ui`. Sur
 l'ISO, Inter et Noto Sans sont installées ; Segoe n'est **jamais** embarqué.
 
+## Iconographie
+
+- Source unique : **Fluent System Icons** (`@fluentui/svg-icons`, MIT), copiée
+  dans `packages/ui/src/icons/fluent` par `npm run icons`.
+- Barre des tâches, barre de titre, navigation et utilitaires : glyphes
+  `regular` (trait fin), hérités de `currentColor`, à 16–24 px.
+- Applications épinglées et fichiers : variantes `*_color` (dégradés d'origine)
+  à 23–38 px, avec une ombre portée d'un pixel pour l'assise visuelle.
+- Trois icônes d'application sont composées (dossier jaune de l'Explorateur,
+  terminal sombre `>_`, corbeille) : géométrie Fluent, palette L11, jamais un
+  asset Windows.
+- Interdits : `Segoe Fluent Icons`, images `.ico/.png` extraites de Windows,
+  icônes de la barre des tâches Microsoft.
+
 ## Mouvement
 
 | Usage                       | Durée  | Courbe                         |

@@ -1,13 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Icon, type IconName } from '@l11/ui';
-import type { AppIcon, ShellState } from '@shared/types';
-
-const ICONS: Record<AppIcon, IconName> = {
-  folder: 'folder',
-  settings: 'settings',
-  notepad: 'notepad',
-  terminal: 'terminal',
-};
+import { AppIcon, Icon } from '@l11/ui';
+import type { ShellState } from '@shared/types';
 
 interface TaskbarProps {
   state: ShellState;
@@ -44,26 +37,19 @@ export function Taskbar({
 
   return (
     <footer className="taskbar" role="toolbar" aria-label="Barre des tâches">
-      <div className="taskbar__side taskbar__side--left">
-        {/* Zone laissée libre, comme dans Windows 11 (widgets désactivés). */}
-      </div>
+      <div className="taskbar__side taskbar__side--left" />
 
       <div className="taskbar__center">
-        <TaskbarButton
-          label="Démarrer"
-          active={startOpen}
-          onClick={onToggleStart}
-          className="taskbar__start"
-        >
-          <Icon name="start" size={22} strokeWidth={1.4} />
+        <TaskbarButton label="Démarrer" active={startOpen} onClick={onToggleStart} start>
+          <Icon name="start" size={23} />
         </TaskbarButton>
 
         <TaskbarButton label="Rechercher" onClick={onToggleStart}>
-          <Icon name="search" size={20} />
+          <Icon name="search" size={21} />
         </TaskbarButton>
 
         <TaskbarButton label="Affichage des tâches" onClick={onToggleStart}>
-          <Icon name="taskview" size={20} />
+          <Icon name="taskview" size={21} />
         </TaskbarButton>
 
         <span className="taskbar__sep" aria-hidden="true" />
@@ -80,7 +66,7 @@ export function Taskbar({
               open={open}
               onClick={() => handleClick(app.id)}
             >
-              <Icon name={ICONS[app.icon]} size={22} strokeWidth={1.4} />
+              <AppIcon app={app.id} size={23} />
             </TaskbarButton>
           );
         })}
@@ -94,14 +80,15 @@ export function Taskbar({
           title="Réseau, son et batterie"
           onClick={onToggleQuick}
         >
-          <Icon name="wifi" size={16} />
-          <Icon name="volume" size={16} />
-          <Icon name="battery" size={18} />
+          <Icon name="wifi" size={17} />
+          <Icon name="volume" size={17} />
+          <Icon name="battery" size={19} />
         </button>
 
         <Clock />
 
         <button type="button" className="tray__btn tray__bell" aria-label="Notifications">
+          <Icon name="bell" size={17} />
           <span className="tray__badge" aria-hidden="true" />
         </button>
       </div>
@@ -114,7 +101,7 @@ interface TaskbarButtonProps {
   children: React.ReactNode;
   active?: boolean;
   open?: boolean;
-  className?: string;
+  start?: boolean;
   onClick: () => void;
 }
 
@@ -123,13 +110,13 @@ function TaskbarButton({
   children,
   active = false,
   open = false,
-  className = '',
+  start = false,
   onClick,
 }: TaskbarButtonProps) {
   return (
     <button
       type="button"
-      className={`taskbtn ${active ? 'is-active' : ''} ${open ? 'is-open' : ''} ${className}`}
+      className={`taskbtn ${active ? 'is-active' : ''} ${open ? 'is-open' : ''} ${start ? 'taskbtn--start' : ''}`}
       aria-label={label}
       title={label}
       aria-pressed={active}

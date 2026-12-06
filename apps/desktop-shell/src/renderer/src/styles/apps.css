@@ -86,9 +86,8 @@
 .files__place.is-active {
   background: var(--l11-subtle-pressed);
 }
-.files__place.is-active::before {
-  content: '';
-  position: absolute;
+.files__place.is-active .l11-icon {
+  color: var(--l11-accent-light1);
 }
 
 .files__main {
@@ -190,10 +189,9 @@
   border-color: color-mix(in srgb, var(--l11-accent) 45%, transparent);
 }
 .files__item-icon {
-  color: var(--l11-text-secondary);
-}
-.files__item-icon.is-dir {
-  color: var(--l11-accent-light1);
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.16));
 }
 .files__item-name {
   font-size: 12px;

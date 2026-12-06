@@ -8,9 +8,9 @@ import { WALLPAPERS } from '../desktop/wallpapers';
 type Pane = 'perso' | 'systeme' | 'about';
 
 const PANES: { id: Pane; label: string; icon: IconName }[] = [
-  { id: 'perso', label: 'Personnalisation', icon: 'palette' },
-  { id: 'systeme', label: 'Système', icon: 'monitor' },
-  { id: 'about', label: 'À propos', icon: 'information' },
+  { id: 'perso', label: 'Personnalisation', icon: 'brush' },
+  { id: 'systeme', label: 'Système', icon: 'desktop' },
+  { id: 'about', label: 'À propos', icon: 'info' },
 ];
 
 export function SettingsApp() {
@@ -29,7 +29,7 @@ export function SettingsApp() {
       <aside className="settings__nav" aria-label="Catégories de paramètres">
         <div className="settings__profile">
           <span className="settings__avatar">
-            <Icon name="user" size={20} />
+            <Icon name="person" size={20} />
           </span>
           <span>
             <strong>{state.username}</strong>
@@ -62,7 +62,7 @@ export function SettingsApp() {
                   [
                     ['light', 'Clair', 'sun'],
                     ['dark', 'Sombre', 'moon'],
-                    ['system', 'Système', 'monitor'],
+                    ['system', 'Système', 'desktop'],
                   ] as const
                 ).map(([value, label, icon]) => (
                   <button

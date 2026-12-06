@@ -271,6 +271,17 @@ export function snapWindow(winId: number, edge: SnapEdge): void {
         return { x: area.x, y: area.y, width: half, height: halfH };
       case 'top-right':
         return { x: area.x + half, y: area.y, width: area.width - half, height: halfH };
+      case 'bottom-left':
+        return { x: area.x, y: area.y + halfH, width: half, height: area.height - halfH };
+      case 'bottom-right':
+        return {
+          x: area.x + half,
+          y: area.y + halfH,
+          width: area.width - half,
+          height: area.height - halfH,
+        };
+      case 'bottom':
+        return { x: area.x, y: area.y, width: area.width, height: area.height };
       case 'maximize':
       default:
         return { x: area.x, y: area.y, width: area.width, height: area.height };

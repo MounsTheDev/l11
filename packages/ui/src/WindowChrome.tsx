@@ -1,21 +1,34 @@
 import { useState, type ReactNode } from 'react';
-import { Icon, type IconName } from './icons';
+import { Icon } from './icons';
+
+export type SnapEdge =
+  | 'left'
+  | 'right'
+  | 'top'
+  | 'bottom'
+  | 'maximize'
+  | 'top-left'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-right';
 
 export interface WindowChromeProps {
   title: string;
-  icon?: IconName;
+  /** Icône affichée à gauche du titre (nœud, souvent `AppIcon`). */
+  icon?: ReactNode;
   isMaximized: boolean;
   children: ReactNode;
-  /** Contenu optionnel à droite du titre (onglets, recherche…). */
+  /** Contenu optionnel au centre de la barre de titre (onglets, recherche…). */
   titleBarExtra?: ReactNode;
   onMinimize: () => void;
   onToggleMaximize: () => void;
   onClose: () => void;
+  onSnap: (edge: SnapEdge) => void;
 }
 
 /**
- * Chrome de fenêtre Windows 11 : barre de titre Mica de 32 px, zone de
- * glissement, boutons Réduire / Agrandir / Fermer alignés à droite.
+ * Chrome de fenêtre Windows 11 : barre de titre translucide de 32 px, zone de
+ * glissement, boutons Réduire / Agrandir / Fermer et dispositions d'ancrage.
  *
  * Les boutons appellent les callbacks fournis (IPC vers le processus
  * principal) ; aucun accès direct à Electron ici.
@@ -29,6 +42,7 @@ export function WindowChrome({
   onMinimize,
   onToggleMaximize,
   onClose,
+  onSnap,
 }: WindowChromeProps) {
   const [snapOpen, setSnapOpen] = useState(false);
 
@@ -36,7 +50,7 @@ export function WindowChrome({
     <div className={`l11-window ${isMaximized ? 'is-maximized' : ''}`}>
       <header className="l11-caption" onDoubleClick={onToggleMaximize}>
         <div className="l11-caption__title">
-          {icon ? <Icon name={icon} size={16} className="l11-caption__icon" /> : null}
+          {icon ? <span className="l11-caption__icon">{icon}</span> : null}
           <span className="l11-caption__text">{title}</span>
         </div>
 
@@ -50,7 +64,7 @@ export function WindowChrome({
             title="Réduire"
             onClick={onMinimize}
           >
-            <Icon name="minimize" size={16} strokeWidth={1.2} />
+            <Icon name="minimize" size={16} />
           </button>
 
           <div
@@ -65,9 +79,16 @@ export function WindowChrome({
               title={isMaximized ? 'Restaurer' : 'Agrandir'}
               onClick={onToggleMaximize}
             >
-              <Icon name={isMaximized ? 'restore' : 'maximize'} size={15} strokeWidth={1.2} />
+              <Icon name={isMaximized ? 'restore' : 'maximize'} size={16} />
             </button>
-            {snapOpen ? <SnapLayoutsHint /> : null}
+            {snapOpen ? (
+              <SnapLayouts
+                onPick={(edge) => {
+                  onSnap(edge);
+                  setSnapOpen(false);
+                }}
+              />
+            ) : null}
           </div>
 
           <button
@@ -77,7 +98,7 @@ export function WindowChrome({
             title="Fermer"
             onClick={onClose}
           >
-            <Icon name="close" size={16} strokeWidth={1.2} />
+            <Icon name="close" size={16} />
           </button>
         </div>
       </header>
@@ -87,16 +108,53 @@ export function WindowChrome({
   );
 }
 
-/** Aperçu pédagogique des Snap Layouts, affiché au survol du bouton Agrandir. */
-function SnapLayoutsHint() {
+/** Dispositions d'ancrage, comme le survol du bouton Agrandir dans Windows 11. */
+function SnapLayouts({ onPick }: { onPick: (edge: SnapEdge) => void }) {
   return (
-    <div className="l11-snap-hint" role="tooltip">
-      <p>Dispositions d’ancrage</p>
-      <div className="l11-snap-hint__grid">
-        <span className="a" />
-        <span className="b" />
+    <div className="l11-snap" role="dialog" aria-label="Dispositions d’ancrage">
+      <p className="l11-snap__title">Dispositions d’ancrage</p>
+      <div className="l11-snap__layouts">
+        <div className="l11-snap__layout l11-snap__layout--halves">
+          <button type="button" aria-label="Ancrer à gauche" onClick={() => onPick('left')} />
+          <button type="button" aria-label="Ancrer à droite" onClick={() => onPick('right')} />
+        </div>
+        <div className="l11-snap__layout l11-snap__layout--wide">
+          <button type="button" aria-label="Ancrer à gauche" onClick={() => onPick('left')} />
+          <button
+            type="button"
+            aria-label="Ancrer en haut à droite"
+            onClick={() => onPick('top-right')}
+          />
+          <button
+            type="button"
+            aria-label="Ancrer en bas à droite"
+            onClick={() => onPick('bottom-right')}
+          />
+        </div>
+        <div className="l11-snap__layout l11-snap__layout--quad">
+          <button
+            type="button"
+            aria-label="Ancrer en haut à gauche"
+            onClick={() => onPick('top-left')}
+          />
+          <button
+            type="button"
+            aria-label="Ancrer en haut à droite"
+            onClick={() => onPick('top-right')}
+          />
+          <button
+            type="button"
+            aria-label="Ancrer en bas à gauche"
+            onClick={() => onPick('bottom-left')}
+          />
+          <button
+            type="button"
+            aria-label="Ancrer en bas à droite"
+            onClick={() => onPick('bottom-right')}
+          />
+        </div>
       </div>
-      <small>Super + ← / →</small>
+      <small className="l11-snap__hint">Super + ← / →</small>
     </div>
   );
 }

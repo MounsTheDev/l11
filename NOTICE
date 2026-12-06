@@ -14,6 +14,13 @@ toute distribution publique.
 
 ## Aucun asset propriétaire Microsoft n'est distribué
 
+L'iconographie vient du jeu **Fluent System Icons** de Microsoft, publié sous
+licence MIT et librement réutilisable. `scripts/sync-fluent-icons.mjs` en copie
+une sélection ; les variantes `*_color` sont utilisées telles quelles et
+certaines icônes d'application sont recomposées (dossier, terminal, corbeille)
+en conservant la géométrie Fluent avec la palette L11. Aucune icône de la
+bibliothèque `Segoe Fluent Icons` (police propriétaire) n'est utilisée.
+
 Le dépôt ne contient **pas** :
 
 - la police Segoe UI ni Segoe Fluent Icons (remplacées par Inter + Noto Sans,
@@ -32,7 +39,7 @@ Windows. Les pull requests contenant de tels fichiers seront fermées.
 | React / React DOM | MIT | rendu de l'interface |
 | Vite / electron-vite | MIT | build |
 | TypeScript | Apache-2.0 | typage |
-| @fluentui/system-icons | MIT | iconographie |
+| @fluentui/svg-icons | MIT | iconographie Fluent (copiée dans `packages/ui/src/icons/fluent`) |
 | Inter | SIL OFL 1.1 | police d'interface |
 | Debian 13 « Trixie » | licences libres (DFSG) | base système |
 

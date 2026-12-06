@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Icon } from '@l11/ui';
 import { useShellState } from '../hooks/useShell';
 import { Taskbar } from './Taskbar';
 import { StartMenu } from './StartMenu';
@@ -9,10 +10,12 @@ export function Desktop() {
   const { state, error } = useShellState();
   const [startOpen, setStartOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
 
   const closeAll = useCallback(() => {
     setStartOpen(false);
     setQuickOpen(false);
+    setSelectedIcon(null);
   }, []);
 
   // Super (touche seule) est traduit en événement par le processus principal.
@@ -54,6 +57,21 @@ export function Desktop() {
 
       {/* Surface du bureau : un clic ferme les menus volants. */}
       <div className="desk__surface" onClick={closeAll} />
+
+      <div className="desk__icons">
+        <button
+          type="button"
+          className={`desk-icon ${selectedIcon === 'trash' ? 'is-selected' : ''}`}
+          onClick={() => setSelectedIcon('trash')}
+          onDoubleClick={() => void window.l11.apps.launch('files')}
+          title="Corbeille"
+        >
+          <span className="desk-icon__image">
+            <Icon name="appTrash" size={46} />
+          </span>
+          <span className="desk-icon__label">Corbeille</span>
+        </button>
+      </div>
 
       {startOpen ? (
         <StartMenu

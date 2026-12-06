@@ -9,17 +9,19 @@ interface QuickSettingsProps {
 }
 
 /** Panneau « Réseau, son et batterie » de la barre des tâches. */
-export function QuickSettings({ state, onClose, onChange }: QuickSettingsProps) {
-  const [toggles, setToggles] = useState<Record<string, boolean>>({
+export function QuickSettings({ state, onChange, onClose }: QuickSettingsProps) {
+  const [toggles, setToggles] = useState({
     wifi: true,
     bluetooth: false,
     airplane: false,
     saver: false,
+    night: false,
   });
   const [volume, setVolume] = useState(62);
   const [brightness, setBrightness] = useState(80);
 
-  const flip = (key: string) => setToggles((t) => ({ ...t, [key]: !t[key] }));
+  const flip = (key: keyof typeof toggles) => setToggles((t) => ({ ...t, [key]: !t[key] }));
+
   const isDark = state.settings.theme === 'dark';
 
   return (
@@ -33,24 +35,29 @@ export function QuickSettings({ state, onClose, onChange }: QuickSettingsProps) 
           onClick={() => flip('wifi')}
         />
         <QuickTile
-          icon="user"
+          icon="bluetooth"
           label="Bluetooth"
           sub={toggles.bluetooth ? 'Activé' : 'Désactivé'}
           active={toggles.bluetooth}
           onClick={() => flip('bluetooth')}
         />
         <QuickTile
-          icon="power"
+          icon="airplane"
           label="Mode avion"
           active={toggles.airplane}
           onClick={() => flip('airplane')}
         />
         <QuickTile
-          icon="battery"
-          label="Économie"
-          sub={toggles.saver ? 'Activée' : 'Désactivée'}
+          icon="saver"
+          label="Économiseur"
           active={toggles.saver}
           onClick={() => flip('saver')}
+        />
+        <QuickTile
+          icon="moon"
+          label="Veilleuse"
+          active={toggles.night}
+          onClick={() => flip('night')}
         />
         <QuickTile
           icon={isDark ? 'moon' : 'sun'}
@@ -59,10 +66,19 @@ export function QuickSettings({ state, onClose, onChange }: QuickSettingsProps) 
           onClick={() => onChange({ theme: isDark ? 'light' : 'dark' })}
         />
         <QuickTile
-          icon="palette"
-          label="Couleur"
-          sub="Accent"
+          icon="brush"
+          label="Couleur d’accent"
           active
+          onClick={() => void window.l11.apps.launch('settings')}
+        />
+        <QuickTile
+          icon="desktop"
+          label="Projection"
+          onClick={() => void window.l11.apps.launch('settings')}
+        />
+        <QuickTile
+          icon="lock"
+          label="Verrouiller"
           onClick={() => void window.l11.apps.launch('settings')}
         />
       </div>
@@ -77,10 +93,11 @@ export function QuickSettings({ state, onClose, onChange }: QuickSettingsProps) 
           aria-label="Volume"
           onChange={(e) => setVolume(Number(e.target.value))}
         />
+        <span>{volume}</span>
       </label>
 
       <label className="quick__slider">
-        <Icon name="sun" size={16} />
+        <Icon name="brightness" size={16} />
         <input
           type="range"
           min={10}
@@ -89,15 +106,21 @@ export function QuickSettings({ state, onClose, onChange }: QuickSettingsProps) 
           aria-label="Luminosité"
           onChange={(e) => setBrightness(Number(e.target.value))}
         />
+        <span>{brightness}</span>
       </label>
 
       <footer className="quick__footer">
         <span className="quick__battery">
-          <Icon name="battery" size={16} /> 92 %
+          <Icon name="batteryCharge" size={18} /> 92 %
         </span>
-        <button type="button" className="quick__settings" onClick={onClose}>
-          <Icon name="settings" size={16} />
-        </button>
+        <div className="quick__footer-actions">
+          <button type="button" className="quick__icon" aria-label="Bluetooth" onClick={onClose}>
+            <Icon name="bluetooth" size={16} />
+          </button>
+          <button type="button" className="quick__icon" aria-label="Paramètres" onClick={onClose}>
+            <Icon name="settings" size={16} />
+          </button>
+        </div>
       </footer>
     </section>
   );
@@ -113,7 +136,7 @@ function QuickTile({
   icon: IconName;
   label: string;
   sub?: string;
-  active: boolean;
+  active?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -121,6 +144,7 @@ function QuickTile({
       type="button"
       className={`quick__tile ${active ? 'is-active' : ''}`}
       aria-pressed={active}
+      title={label}
       onClick={onClick}
     >
       <Icon name={icon} size={18} />

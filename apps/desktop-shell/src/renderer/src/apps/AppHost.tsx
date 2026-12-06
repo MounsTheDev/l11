@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { WindowChrome } from '@l11/ui';
+import { AppIcon, WindowChrome } from '@l11/ui';
 import type { WindowInfo } from '@shared/types';
 import { useShellState } from '../hooks/useShell';
 import { FilesApp } from './Files';
@@ -29,11 +29,12 @@ export function AppHost({ appId }: { appId: string }) {
   return (
     <WindowChrome
       title={app?.name ?? 'L11'}
-      icon={app?.icon ?? 'settings'}
+      icon={<AppIcon app={appId} size={16} />}
       isMaximized={isMaximized}
       onMinimize={() => void window.l11.win.minimize()}
       onToggleMaximize={() => void window.l11.win.toggleMaximize()}
       onClose={() => void window.l11.win.close()}
+      onSnap={(edge) => void window.l11.win.snap(edge)}
     >
       {renderApp(appId, state)}
     </WindowChrome>

@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Icon, type IconName } from '@l11/ui';
-import type { AppDefinition, AppIcon } from '@shared/types';
-
-const ICONS: Record<AppIcon, IconName> = {
-  folder: 'folder',
-  settings: 'settings',
-  notepad: 'notepad',
-  terminal: 'terminal',
-};
+import { AppIcon, Icon } from '@l11/ui';
+import type { AppDefinition } from '@shared/types';
 
 interface StartMenuProps {
   apps: AppDefinition[];
@@ -15,6 +8,14 @@ interface StartMenuProps {
   onLaunch: (appId: string) => void;
   onClose: () => void;
 }
+
+/** Raccourcis de la section « Recommandé » (Windows 11 : fichiers + applis). */
+const RECOMMENDED = [
+  { app: 'files', title: 'Dossier personnel', subtitle: 'Explorateur de fichiers' },
+  { app: 'settings', title: 'Personnalisation', subtitle: 'Paramètres' },
+  { app: 'notepad', title: 'Bloc-notes', subtitle: 'Récemment ajouté' },
+  { app: 'terminal', title: 'Terminal', subtitle: 'Applications' },
+];
 
 export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps) {
   const [query, setQuery] = useState('');
@@ -32,6 +33,7 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
   }, [apps, query]);
 
   const pinned = apps.filter((a) => a.pinned);
+  const firstResult = results[0];
 
   return (
     <section className="start" role="dialog" aria-label="Menu Démarrer">
@@ -40,12 +42,12 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
         <input
           ref={inputRef}
           type="search"
-          placeholder="Rechercher des applications"
+          placeholder="Rechercher des applications, des paramètres et des documents"
           value={query}
-          aria-label="Rechercher des applications"
+          aria-label="Rechercher"
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && results[0]) onLaunch(results[0].id);
+            if (e.key === 'Enter' && firstResult) onLaunch(firstResult.id);
             if (e.key === 'Escape') onClose();
           }}
         />
@@ -54,7 +56,7 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
             type="button"
             className="start__clear"
             onClick={() => setQuery('')}
-            aria-label="Effacer"
+            aria-label="Effacer la recherche"
           >
             <Icon name="close" size={12} />
           </button>
@@ -77,9 +79,7 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
                   className="start__result"
                   onClick={() => onLaunch(app.id)}
                 >
-                  <span className="start__result-icon">
-                    <Icon name={ICONS[app.icon]} size={22} />
-                  </span>
+                  <AppIcon app={app.id} size={24} />
                   <span>
                     <strong>{app.name}</strong>
                     <small>Application</small>
@@ -94,7 +94,8 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
               <div className="start__section-head">
                 <span>Épinglé</span>
                 <button type="button" className="start__more">
-                  Tout afficher <Icon name="chevronRight" size={12} />
+                  Toutes les applications
+                  <Icon name="chevronRight" size={12} />
                 </button>
               </div>
               <div className="start__grid">
@@ -106,7 +107,7 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
                     onClick={() => onLaunch(app.id)}
                     title={app.name}
                   >
-                    <Icon name={ICONS[app.icon]} size={28} strokeWidth={1.4} />
+                    <AppIcon app={app.id} size={32} />
                     <span>{app.name}</span>
                   </button>
                 ))}
@@ -117,24 +118,25 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
               <div className="start__section-head">
                 <span>Recommandé</span>
                 <button type="button" className="start__more">
-                  Plus <Icon name="chevronRight" size={12} />
+                  Plus
+                  <Icon name="chevronRight" size={12} />
                 </button>
               </div>
               <div className="start__rec-grid">
-                <button type="button" className="start__rec" onClick={() => onLaunch('files')}>
-                  <Icon name="folder" size={20} />
-                  <span>
-                    <strong>Dossier personnel</strong>
-                    <small>Explorateur de fichiers</small>
-                  </span>
-                </button>
-                <button type="button" className="start__rec" onClick={() => onLaunch('settings')}>
-                  <Icon name="settings" size={20} />
-                  <span>
-                    <strong>Paramètres</strong>
-                    <small>Personnaliser L11</small>
-                  </span>
-                </button>
+                {RECOMMENDED.map((item) => (
+                  <button
+                    key={item.app}
+                    type="button"
+                    className="start__rec"
+                    onClick={() => onLaunch(item.app)}
+                  >
+                    <AppIcon app={item.app} size={26} />
+                    <span>
+                      <strong>{item.title}</strong>
+                      <small>{item.subtitle}</small>
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
           </>
@@ -144,7 +146,7 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
       <footer className="start__footer">
         <button type="button" className="start__user">
           <span className="start__avatar">
-            <Icon name="user" size={16} />
+            <Icon name="person" size={16} />
           </span>
           <span>{username}</span>
         </button>
@@ -153,6 +155,7 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
           {powerOpen ? (
             <div className="start__power-menu" role="menu">
               <button type="button" role="menuitem" onClick={() => window.location.reload()}>
+                <Icon name="power" size={16} />
                 Redémarrer
               </button>
               <button
@@ -162,6 +165,7 @@ export function StartMenu({ apps, username, onLaunch, onClose }: StartMenuProps)
                   window.close();
                 }}
               >
+                <Icon name="power" size={16} />
                 Arrêter
               </button>
             </div>

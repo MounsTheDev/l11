@@ -10,6 +10,25 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage
 - Session X11 + autostart de la coquille dans l'image Debian.
 - Installateur Calamares.
 
+## [0.2.0] — en cours
+
+### Ajouté
+
+- Iconographie **Fluent System Icons** (MIT) synchronisée par script : glyphes
+  monochromes héritant de la couleur du texte + variantes couleur pour les
+  applications ; icônes composées pour le dossier, le terminal et la corbeille.
+- Dispositions d'ancrage réelles au survol du bouton Agrandir (demi-écrans,
+  large + colonne, quatre quadrants) avec ancrage bas-gauche/bas-droite.
+- Icône « Corbeille » sur le bureau, avec sélection.
+- Réglages rapides à trois colonnes ; barre de titre et barre des tâches
+  affinées (survols, séparateurs, indicateurs d'application).
+
+### Modifié
+
+- `WindowChrome` reçoit un nœud d'icône et un callback `onSnap` (plus de
+  couplage aux identifiants d'application).
+- Application Paramètres : nouvelles icônes de catégories et de thème.
+
 ## [0.1.0] — 2026-02-14
 
 ### Ajouté
